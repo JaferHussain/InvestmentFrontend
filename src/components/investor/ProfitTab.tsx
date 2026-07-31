@@ -19,18 +19,23 @@ import {
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { downloadFile, errorMessage } from '../../api/client';
-import { useProfit, useProfitPayments, useRecordPayment } from '../../api/hooks';
+import { fetchProfitPaymentImageUrl, useProfit, useProfitPayments, useRecordPayment } from '../../api/hooks';
 import { useAuth } from '../../context/AuthContext';
 import type { ProfitPayment } from '../../types';
 import { apiDate, date, money, percent } from '../../utils/format';
+import { paymentMethodOptions } from '../../utils/paymentMethods';
+import PendingDocumentPicker from './PendingDocumentPicker';
+import TransactionImageLink from './TransactionImageLink';
 
-const PAYMENT_METHODS = ['Cash', 'Bank', 'JazzCash', 'EasyPaisa'];
 
 export default function ProfitTab({ investorId }: { investorId: number }) {
   const [range, setRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([dayjs().startOf('month'), dayjs()]);
-  const { canWrite } = useAuth();
+  const { canWrite, hasRole } = useAuth();
+  // Investors get a single statement PDF from the Ledger tab instead of per-row receipts.
+  const showReceipts = !hasRole('Investor');
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
+  const [transactionImage, setTransactionImage] = useState<File | null>(null);
 
   const from = apiDate(range[0]);
   const to = apiDate(range[1]);
@@ -40,9 +45,17 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
 
   const onFinish = async (values: Record<string, unknown>) => {
     try {
-      await recordPayment.mutateAsync({ ...values, paymentDate: apiDate(values.paymentDate as dayjs.Dayjs) });
+      await recordPayment.mutateAsync({
+        amount: values.amount as number,
+        paymentDate: apiDate(values.paymentDate as dayjs.Dayjs)!,
+        paymentMethod: values.paymentMethod as string | undefined,
+        receiptNo: values.receiptNo as string | undefined,
+        notes: values.notes as string | undefined,
+        transactionImage,
+      });
       message.success('Profit payment recorded.');
       form.resetFields();
+      setTransactionImage(null);
       setOpen(false);
     } catch (err) {
       message.error(errorMessage(err));
@@ -147,22 +160,37 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
             { title: 'Receipt no', dataIndex: 'receiptNo', render: (v: string | null) => v ?? '—' },
             { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
             {
-              title: 'Receipt',
+              title: 'Transaction proof',
               render: (_, row) => (
-                <Button
-                  type="link"
-                  size="small"
-                  icon={<DownloadOutlined />}
-                  onClick={() =>
-                    downloadFile(`/receipts/profit-payment/${row.id}`, `profit_payment_receipt_${row.id}.pdf`).catch(
-                      (err) => message.error(errorMessage(err)),
-                    )
-                  }
-                >
-                  PDF
-                </Button>
+                <TransactionImageLink
+                  exists={row.hasTransactionImage}
+                  title={`Transaction proof — payment #${row.id}`}
+                  fetchUrl={() => fetchProfitPaymentImageUrl(investorId, row.id)}
+                />
               ),
             },
+            ...(showReceipts
+              ? [
+                  {
+                    title: 'Receipt',
+                    render: (_: unknown, row: ProfitPayment) => (
+                      <Button
+                        type="link"
+                        size="small"
+                        icon={<DownloadOutlined />}
+                        onClick={() =>
+                          downloadFile(
+                            `/receipts/profit-payment/${row.id}`,
+                            `profit_payment_receipt_${row.id}.pdf`,
+                          ).catch((err) => message.error(errorMessage(err)))
+                        }
+                      >
+                        PDF
+                      </Button>
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
       </Card>
@@ -187,7 +215,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
           <Form.Item name="paymentMethod" label="Payment method">
-            <Select options={PAYMENT_METHODS.map((m) => ({ value: m, label: m }))} allowClear />
+            <Select options={paymentMethodOptions} allowClear />
           </Form.Item>
           <Form.Item name="receiptNo" label="Receipt no (auto-generated if blank)">
             <Input />
@@ -195,6 +223,14 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
           <Form.Item name="notes" label="Notes">
             <Input.TextArea rows={2} />
           </Form.Item>
+
+          <PendingDocumentPicker
+            type="profit-payment-image"
+            label="Transaction proof (optional)"
+            hint="Receipt or transfer screenshot proving the investor received the payment · JPG, PNG or WebP · max 5 MB"
+            file={transactionImage}
+            onChange={setTransactionImage}
+          />
         </Form>
       </Modal>
     </>

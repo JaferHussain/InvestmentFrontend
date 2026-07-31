@@ -4,6 +4,7 @@ import {
   DashboardOutlined,
   FileTextOutlined,
   LogoutOutlined,
+  RiseOutlined,
   TeamOutlined,
   UserOutlined,
   WalletOutlined,
@@ -24,13 +25,17 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { key: '/dashboard', icon: <DashboardOutlined />, label: 'Dashboard', roles: ['Admin', 'Accountant', 'Viewer'] },
+  { key: '/dashboard', icon: <DashboardOutlined />, label: 'Investment Dashboard', roles: ['Admin', 'Accountant', 'Viewer'] },
   { key: '/investors', icon: <TeamOutlined />, label: 'Investors', roles: ['Admin', 'Accountant', 'Viewer'] },
   { key: '/portal', icon: <WalletOutlined />, label: 'My Portfolio', roles: ['Investor'] },
   { key: '/reports', icon: <FileTextOutlined />, label: 'Reports', roles: ['Admin', 'Accountant', 'Viewer'] },
   { key: '/calculator', icon: <CalculatorOutlined />, label: 'Calculator', roles: ['Admin', 'Accountant', 'Viewer', 'Investor'] },
   { key: '/users', icon: <UserOutlined />, label: 'Users', roles: ['Admin'] },
   { key: '/audit-log', icon: <AuditOutlined />, label: 'Audit Log', roles: ['Admin'] },
+  // Last on purpose: the admin's own placements are a side ledger, not part of the day-to-day
+  // investor workflow above.
+  { key: '/my-investments', icon: <RiseOutlined />, label: 'My Investment Dashboard', roles: ['Admin'] },
+  { key: '/dealer-portal', icon: <WalletOutlined />, label: 'My Investments', roles: ['Dealer'] },
 ];
 
 const ROLE_COLOR: Record<Role, string> = {
@@ -38,6 +43,7 @@ const ROLE_COLOR: Record<Role, string> = {
   Accountant: 'blue',
   Viewer: 'default',
   Investor: 'green',
+  Dealer: 'purple',
 };
 
 export default function AppLayout() {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { homePathForRole } from '../utils/homePath';
 
 export default function LoginPage() {
   const { login, user } = useAuth();
@@ -11,14 +12,14 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to={user.role === 'Investor' ? '/portal' : '/dashboard'} replace />;
+  if (user) return <Navigate to={homePathForRole(user.role)} replace />;
 
   const onFinish = async (values: { username: string; password: string }) => {
     setSubmitting(true);
     setError(null);
     try {
       const loggedIn = await login(values.username.trim(), values.password);
-      navigate(loggedIn.role === 'Investor' ? '/portal' : '/dashboard', { replace: true });
+      navigate(homePathForRole(loggedIn.role), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {

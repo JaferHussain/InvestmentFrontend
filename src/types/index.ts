@@ -1,4 +1,4 @@
-export type Role = 'Admin' | 'Accountant' | 'Viewer' | 'Investor';
+export type Role = 'Admin' | 'Accountant' | 'Viewer' | 'Investor' | 'Dealer';
 
 export interface User {
   id: number;
@@ -6,6 +6,7 @@ export interface User {
   fullName: string;
   role: Role;
   investorId: number | null;
+  dealerId: number | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -36,6 +37,26 @@ export interface InvestorListItem {
   createdAt: string;
 }
 
+/**
+ * Investor-profile documents plus the per-transaction proof images (investment, profit payment,
+ * withdrawal). Shares the type so the same client-side validation rules (allowed formats, size,
+ * video duration) apply everywhere.
+ */
+export type DocumentType =
+  | 'photo'
+  | 'cnic-image'
+  | 'agreement-video'
+  | 'transaction-image'
+  | 'profit-payment-image'
+  | 'withdrawal-image';
+
+export interface InvestorDocuments {
+  hasPhoto: boolean;
+  hasCnicImage: boolean;
+  hasAgreementVideo: boolean;
+  updatedAt: string | null;
+}
+
 export interface Investor {
   id: number;
   investorCode: string;
@@ -44,15 +65,33 @@ export interface Investor {
   mobile: string | null;
   cnic: string | null;
   address: string | null;
+  paymentMethod: string | null;
   bankAccount: string | null;
   status: 'Active' | 'Inactive';
   createdAt: string;
   updatedAt: string;
   username: string | null;
+  documents: InvestorDocuments;
 }
+
+export type WhatsAppStatus =
+  | 'Sent'
+  | 'Disabled'
+  | 'NotConfigured'
+  | 'NoMobile'
+  | 'InvalidMobile'
+  | 'Failed';
 
 export interface CreateInvestorResponse {
   investor: Investor;
+  username: string;
+  generatedPassword: string;
+  whatsAppSent: boolean;
+  whatsAppStatus: WhatsAppStatus;
+}
+
+/** Result of re-issuing an investor's login — the password is shown once and never returned again. */
+export interface InvestorCredentials {
   username: string;
   generatedPassword: string;
 }
@@ -68,6 +107,7 @@ export interface Investment {
   withdrawnAmount: number;
   remainingAmount: number;
   createdAt: string;
+  hasTransactionImage: boolean;
 }
 
 export interface Withdrawal {
@@ -79,6 +119,7 @@ export interface Withdrawal {
   reason: string | null;
   remainingAmount: number;
   createdAt: string;
+  hasTransactionImage: boolean;
 }
 
 export interface ProfitSegment {
@@ -118,6 +159,7 @@ export interface ProfitPayment {
   receiptNo: string | null;
   notes: string | null;
   createdAt: string;
+  hasTransactionImage: boolean;
 }
 
 export interface LedgerEntry {
@@ -162,6 +204,28 @@ export interface RecentTransaction {
   amount: number;
 }
 
+export interface InvestorDashboard {
+  investorId: number;
+  investorCode: string;
+  fullName: string;
+  status: 'Active' | 'Inactive';
+  firstInvestmentDate: string | null;
+  totalInvested: number;
+  totalWithdrawn: number;
+  currentPrincipal: number;
+  totalAccruedProfit: number;
+  totalPaidProfit: number;
+  outstandingProfit: number;
+  todayProfit: number;
+  thisMonthAccruedProfit: number;
+  thisMonthPaidProfit: number;
+  activeTranches: number;
+  averageProfitRate: number;
+  monthlyPaidProfit: MonthlyProfitPoint[];
+  monthlyCapitalFlow: MonthlyCapitalFlow[];
+  recentTransactions: RecentTransaction[];
+}
+
 export interface Dashboard {
   totalInvestors: number;
   activeInvestors: number;
@@ -199,4 +263,220 @@ export interface ApiError {
   status: number;
   message: string;
   errors?: Record<string, string[]> | null;
+}
+
+// ---------- Dealer investments (the admin's own outbound placements) ----------
+
+export type DealerInvestmentStatus = 'Pending' | 'Received' | 'Cancelled';
+
+export interface DealerInvestment {
+  id: number;
+  dealerName: string;
+  dealerMobile: string | null;
+  dealerCnic: string | null;
+  dealerAddress: string | null;
+  paymentMethod: string | null;
+  accountNumber: string | null;
+  amount: number;
+  profitRate: number;
+  profitAmount: number;
+  expectedTotal: number;
+  investedOn: string;
+  expectedReturnDate: string;
+  status: DealerInvestmentStatus;
+  receivedOn: string | null;
+  receivedAmount: number | null;
+  notes: string | null;
+  createdAt: string;
+  /** Whole days until the money is due — negative once late. Computed server-side. */
+  daysRemaining: number;
+  isOverdue: boolean;
+}
+
+export interface DealerMonthlyFlow {
+  year: number;
+  month: number;
+  label: string;
+  given: number;
+  received: number;
+}
+
+/** One movement of money: a Placement going out, or a Settlement coming back. */
+export interface DealerTransaction {
+  date: string;
+  type: 'Placement' | 'Settlement';
+  dealerName: string;
+  given: number;
+  received: number;
+  dealerInvestmentId: number;
+}
+
+export interface DealerDashboard {
+  totalPlaced: number;
+  outstandingPrincipal: number;
+  expectedProfit: number;
+  realisedProfit: number;
+  pendingCount: number;
+  overdueCount: number;
+  dueSoon: DealerInvestment[];
+  monthlyFlow: DealerMonthlyFlow[];
+  recentTransactions: DealerTransaction[];
+}
+
+// ---------- Dealers (accrual model) ----------
+
+export interface DealerDocuments {
+  hasPhoto: boolean;
+  hasCnicImage: boolean;
+  hasAgreementVideo: boolean;
+  updatedAt: string | null;
+}
+
+export interface Dealer {
+  id: number;
+  dealerCode: string;
+  fullName: string;
+  fatherName: string | null;
+  mobile: string | null;
+  cnic: string | null;
+  address: string | null;
+  paymentMethod: string | null;
+  accountNumber: string | null;
+  status: 'Active' | 'Inactive';
+  createdAt: string;
+  updatedAt: string;
+  username: string | null;
+  documents: DealerDocuments;
+}
+
+/** Result of creating a dealer — the password is shown once and never returned again. */
+export interface CreateDealerResponse {
+  dealer: Dealer;
+  username: string;
+  generatedPassword: string;
+}
+
+/** Result of re-issuing a dealer's login — same rules as InvestorCredentials. */
+export interface DealerCredentials {
+  username: string;
+  generatedPassword: string;
+}
+
+export interface DealerListItem {
+  id: number;
+  dealerCode: string;
+  fullName: string;
+  mobile: string | null;
+  status: 'Active' | 'Inactive';
+  currentPrincipal: number;
+  outstandingProfit: number;
+  nextExpectedReturn: string | null;
+  daysToNextReturn: number;
+  hasOverdue: boolean;
+}
+
+export interface DealerPlacement {
+  id: number;
+  dealerId: number;
+  amount: number;
+  profitRate: number;
+  placementDate: string;
+  expectedReturnDate: string | null;
+  notes: string | null;
+  paymentMethod: string | null;
+  isActive: boolean;
+  returnedAmount: number;
+  remainingAmount: number;
+  createdAt: string;
+  hasTransactionImage: boolean;
+  daysRemaining: number | null;
+  isOverdue: boolean;
+}
+
+export interface DealerPrincipalReturn {
+  id: number;
+  placementId: number;
+  dealerId: number;
+  amount: number;
+  returnDate: string;
+  reason: string | null;
+  paymentMethod: string | null;
+  remainingAmount: number;
+  createdAt: string;
+  hasTransactionImage: boolean;
+}
+
+export interface DealerProfitReceipt {
+  id: number;
+  dealerId: number;
+  amount: number;
+  receiptDate: string;
+  paymentMethod: string | null;
+  notes: string | null;
+  createdAt: string;
+  hasTransactionImage: boolean;
+}
+
+export interface DealerLedgerEntry {
+  date: string;
+  type: 'Placement' | 'PrincipalReturn' | 'ProfitReceipt';
+  description: string;
+  given: number;
+  received: number;
+  runningPrincipal: number;
+}
+
+export interface DealerLedger {
+  dealerId: number;
+  dealerCode: string;
+  fullName: string;
+  firstPlacementDate: string | null;
+  asOf: string;
+  totalGiven: number;
+  totalReturned: number;
+  currentPrincipal: number;
+  totalAccruedProfit: number;
+  totalReceivedProfit: number;
+  outstandingProfit: number;
+  totalDue: number;
+  entries: DealerLedgerEntry[];
+}
+
+/** One month of capital moving both ways — shared by the investor and dealer dashboards. */
+export interface MonthlyCapitalFlow {
+  year: number;
+  month: number;
+  label: string;
+  given: number;
+  received: number;
+}
+
+/** "My Investment Dashboard" landing-page KPIs — the dealer-side mirror of Dashboard. */
+export interface DealerDashboardSummary {
+  totalDealers: number;
+  activeDealers: number;
+  totalCapital: number;
+  todayDueProfit: number;
+  thisMonthReceivedProfit: number;
+  outstandingProfit: number;
+  totalCapitalPlusLiabilities: number;
+  monthlyReceivedProfit: MonthlyProfitPoint[];
+  monthlyCapitalFlow: MonthlyCapitalFlow[];
+  recentTransactions: RecentTransaction[];
+}
+
+/** One dealer's own dashboard — what they see when they sign in to the portal. */
+export interface DealerAccountDashboard {
+  dealerId: number;
+  dealerCode: string;
+  fullName: string;
+  currentPrincipal: number;
+  totalGiven: number;
+  totalReturned: number;
+  totalAccruedProfit: number;
+  totalReceivedProfit: number;
+  outstandingProfit: number;
+  monthlyReceivedProfit: MonthlyProfitPoint[];
+  monthlyCapitalFlow: MonthlyCapitalFlow[];
+  recentTransactions: DealerLedgerEntry[];
 }

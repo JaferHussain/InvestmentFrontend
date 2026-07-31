@@ -1,0 +1,174 @@
+import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, message } from 'antd';
+import dayjs from 'dayjs';
+import { useState } from 'react';
+import { downloadFile, errorMessage } from '../../api/client';
+import { fetchDealerPlacementImageUrl, useAddDealerPlacement, useDealerPlacements } from '../../api/hooks';
+import { useAuth } from '../../context/AuthContext';
+import type { DealerPlacement } from '../../types';
+import { apiDate, date, money, percent } from '../../utils/format';
+import { paymentMethodOptions } from '../../utils/paymentMethods';
+import PendingDocumentPicker from '../investor/PendingDocumentPicker';
+import TransactionImageLink from '../investor/TransactionImageLink';
+
+/** Countdown tag for one tranche's expected return date — same red/orange/blue scheme used elsewhere. */
+function DueTag({ days, overdue }: { days: number | null; overdue: boolean }) {
+  if (days === null) return <span style={{ color: '#bfbfbf' }}>—</span>;
+  if (overdue) return <Tag color="red">{Math.abs(days)} days overdue</Tag>;
+  return <Tag color={days <= 7 ? 'orange' : days <= 30 ? 'gold' : 'blue'}>{days} days left</Tag>;
+}
+
+/** Mirrors the investor Investments tab: one row per tranche of money given to the dealer. */
+export default function DealerInvestmentsTab({ dealerId }: { dealerId: number }) {
+  const { hasRole } = useAuth();
+  const canWrite = hasRole('Admin');
+  const { data, isLoading } = useDealerPlacements(dealerId);
+  const [open, setOpen] = useState(false);
+  const [form] = Form.useForm();
+  const [transactionImage, setTransactionImage] = useState<File | null>(null);
+  const addPlacement = useAddDealerPlacement(dealerId);
+
+  const onFinish = async (values: Record<string, unknown>) => {
+    try {
+      await addPlacement.mutateAsync({
+        amount: values.amount as number,
+        profitRate: values.profitRate as number,
+        placementDate: apiDate(values.placementDate as dayjs.Dayjs)!,
+        expectedReturnDate: apiDate(values.expectedReturnDate as dayjs.Dayjs | undefined),
+        notes: values.notes as string | undefined,
+        paymentMethod: values.paymentMethod as string | undefined,
+        transactionImage,
+      });
+      message.success('Investment added.');
+      form.resetFields();
+      setTransactionImage(null);
+      setOpen(false);
+    } catch (err) {
+      message.error(errorMessage(err));
+    }
+  };
+
+  return (
+    <>
+      {canWrite && (
+        <Space style={{ marginBottom: 16 }}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              form.setFieldsValue({ placementDate: dayjs() });
+              setOpen(true);
+            }}
+          >
+            Add investment
+          </Button>
+        </Space>
+      )}
+
+      <Table<DealerPlacement>
+        rowKey="id"
+        loading={isLoading}
+        dataSource={data ?? []}
+        scroll={{ x: 'max-content' }}
+        pagination={false}
+        summary={(rows) => (
+          <Table.Summary.Row>
+            {/* #, Date, Amount, Withdrawn — so the total lands under Remaining, which is what it is. */}
+            <Table.Summary.Cell index={0} colSpan={4}>
+              <strong>Current principal</strong>
+            </Table.Summary.Cell>
+            <Table.Summary.Cell index={4} align="right">
+              <strong>{money(rows.reduce((sum, r) => sum + r.remainingAmount, 0))}</strong>
+            </Table.Summary.Cell>
+            {/* Rate, Status, Due date, Payment method, Notes, Transaction proof, Receipt. */}
+            <Table.Summary.Cell index={5} colSpan={7} />
+          </Table.Summary.Row>
+        )}
+        columns={[
+          { title: '#', dataIndex: 'id', width: 70 },
+          { title: 'Date', dataIndex: 'placementDate', render: date },
+          { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
+          { title: 'Withdrawn', dataIndex: 'returnedAmount', align: 'right', render: money },
+          { title: 'Remaining', dataIndex: 'remainingAmount', align: 'right', render: money },
+          { title: 'Rate', dataIndex: 'profitRate', align: 'right', render: percent },
+          {
+            title: 'Status',
+            dataIndex: 'isActive',
+            render: (active: boolean) => <Tag color={active ? 'green' : 'default'}>{active ? 'Active' : 'Closed'}</Tag>,
+          },
+          {
+            title: 'Due date',
+            render: (_, row) => <DueTag days={row.daysRemaining} overdue={row.isOverdue} />,
+          },
+          { title: 'Payment method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+          {
+            title: 'Transaction proof',
+            render: (_, row) => (
+              <TransactionImageLink
+                exists={row.hasTransactionImage}
+                title={`Transaction proof — tranche #${row.id}`}
+                fetchUrl={() => fetchDealerPlacementImageUrl(dealerId, row.id)}
+              />
+            ),
+          },
+          {
+            title: 'Receipt',
+            render: (_, row) => (
+              <Button
+                type="link"
+                size="small"
+                icon={<DownloadOutlined />}
+                onClick={() =>
+                  downloadFile(`/receipts/dealer-investment/${row.id}`, `investment_receipt_${row.id}.pdf`).catch(
+                    (err) => message.error(errorMessage(err)),
+                  )
+                }
+              >
+                PDF
+              </Button>
+            ),
+          },
+        ]}
+      />
+
+      <Modal
+        title="Add investment"
+        open={open}
+        onCancel={() => setOpen(false)}
+        onOk={() => form.submit()}
+        confirmLoading={addPlacement.isPending}
+        destroyOnClose
+      >
+        <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
+          <Form.Item name="amount" label="Amount (PKR)" rules={[{ required: true }, { type: 'number', min: 0.01 }]}>
+            <InputNumber min={0.01} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="profitRate" label="Monthly profit rate (%)" rules={[{ required: true }]}>
+            <InputNumber min={0} max={99.99} step={0.01} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="placementDate" label="Investment date" rules={[{ required: true }]}>
+            <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
+          </Form.Item>
+          <Form.Item name="expectedReturnDate" label="Profit expected on" help="Used for the due-date countdown.">
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="paymentMethod" label="Payment method">
+            <Select placeholder="How the money was handed over" allowClear options={paymentMethodOptions} />
+          </Form.Item>
+          <Form.Item name="notes" label="Notes">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+
+          <PendingDocumentPicker
+            type="transaction-image"
+            label="Transaction proof (optional)"
+            hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
+            file={transactionImage}
+            onChange={setTransactionImage}
+          />
+        </Form>
+      </Modal>
+    </>
+  );
+}

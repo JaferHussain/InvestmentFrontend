@@ -28,7 +28,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <Typography.Title level={3}>Dashboard</Typography.Title>
+      <Typography.Title level={3}>Investment Dashboard</Typography.Title>
 
       <Row gutter={[16, 16]}>
         {kpis.map((kpi) => (

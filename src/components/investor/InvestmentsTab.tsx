@@ -3,26 +3,35 @@ import { Button, DatePicker, Form, Input, InputNumber, Modal, Space, Table, Tag,
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { downloadFile, errorMessage } from '../../api/client';
-import { useAddInvestment, useInvestments } from '../../api/hooks';
+import { fetchTransactionImageUrl, useAddInvestment, useInvestments } from '../../api/hooks';
 import { useAuth } from '../../context/AuthContext';
 import type { Investment } from '../../types';
 import { apiDate, date, money, percent } from '../../utils/format';
+import PendingDocumentPicker from './PendingDocumentPicker';
+import TransactionImageLink from './TransactionImageLink';
 
 export default function InvestmentsTab({ investorId }: { investorId: number }) {
   const { data, isLoading } = useInvestments(investorId);
-  const { canWrite } = useAuth();
+  const { canWrite, hasRole } = useAuth();
+  // Investors get a single statement PDF from the Ledger tab instead of per-row receipts.
+  const showReceipts = !hasRole('Investor');
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
+  const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const addInvestment = useAddInvestment(investorId);
 
   const onFinish = async (values: Record<string, unknown>) => {
     try {
       await addInvestment.mutateAsync({
-        ...values,
-        investmentDate: apiDate(values.investmentDate as dayjs.Dayjs),
+        amount: values.amount as number,
+        profitRate: values.profitRate as number,
+        investmentDate: apiDate(values.investmentDate as dayjs.Dayjs)!,
+        notes: values.notes as string | undefined,
+        transactionImage,
       });
       message.success('Investment added.');
       form.resetFields();
+      setTransactionImage(null);
       setOpen(false);
     } catch (err) {
       message.error(errorMessage(err));
@@ -55,7 +64,8 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
               <Table.Summary.Cell index={4} align="right">
                 <strong>{money(principal)}</strong>
               </Table.Summary.Cell>
-              <Table.Summary.Cell index={5} colSpan={3} />
+              {/* Rate, Status, Notes, Transaction proof — plus Receipt when it is shown. */}
+              <Table.Summary.Cell index={5} colSpan={showReceipts ? 5 : 4} />
             </Table.Summary.Row>
           );
         }}
@@ -73,22 +83,36 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
           },
           { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
           {
-            title: 'Receipt',
+            title: 'Transaction proof',
             render: (_, row) => (
-              <Button
-                type="link"
-                size="small"
-                icon={<DownloadOutlined />}
-                onClick={() =>
-                  downloadFile(`/receipts/investment/${row.id}`, `investment_receipt_${row.id}.pdf`).catch((err) =>
-                    message.error(errorMessage(err)),
-                  )
-                }
-              >
-                PDF
-              </Button>
+              <TransactionImageLink
+                exists={row.hasTransactionImage}
+                title={`Transaction proof — tranche #${row.id}`}
+                fetchUrl={() => fetchTransactionImageUrl(investorId, row.id)}
+              />
             ),
           },
+          ...(showReceipts
+            ? [
+                {
+                  title: 'Receipt',
+                  render: (_: unknown, row: Investment) => (
+                    <Button
+                      type="link"
+                      size="small"
+                      icon={<DownloadOutlined />}
+                      onClick={() =>
+                        downloadFile(`/receipts/investment/${row.id}`, `investment_receipt_${row.id}.pdf`).catch((err) =>
+                          message.error(errorMessage(err)),
+                        )
+                      }
+                    >
+                      PDF
+                    </Button>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -121,6 +145,14 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
           <Form.Item name="notes" label="Notes">
             <Input.TextArea rows={2} />
           </Form.Item>
+
+          <PendingDocumentPicker
+            type="transaction-image"
+            label="Transaction proof (optional)"
+            hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
+            file={transactionImage}
+            onChange={setTransactionImage}
+          />
         </Form>
       </Modal>
     </>

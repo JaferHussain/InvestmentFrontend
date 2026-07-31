@@ -3,9 +3,13 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
+import { homePathForRole } from './utils/homePath';
 import AuditLogPage from './pages/AuditLogPage';
 import CalculatorPage from './pages/CalculatorPage';
 import DashboardPage from './pages/DashboardPage';
+import DealerDetailPage from './pages/DealerDetailPage';
+import DealerPortalPage from './pages/DealerPortalPage';
+import DealersPage from './pages/DealersPage';
 import InvestorDetailPage from './pages/InvestorDetailPage';
 import InvestorPortalPage from './pages/InvestorPortalPage';
 import InvestorsPage from './pages/InvestorsPage';
@@ -17,7 +21,7 @@ const STAFF = ['Admin', 'Accountant', 'Viewer'] as const;
 
 export default function App() {
   const { user } = useAuth();
-  const home = user?.role === 'Investor' ? '/portal' : '/dashboard';
+  const home = homePathForRole(user?.role);
 
   return (
     <Routes>
@@ -61,6 +65,31 @@ export default function App() {
           element={
             <ProtectedRoute roles={['Investor']}>
               <InvestorPortalPage />
+            </ProtectedRoute>
+          }
+        />
+        {/* The admin's own outbound placements — Admin-only, matching the API. */}
+        <Route
+          path="/my-investments"
+          element={
+            <ProtectedRoute roles={['Admin']}>
+              <DealersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-investments/:id"
+          element={
+            <ProtectedRoute roles={['Admin']}>
+              <DealerDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dealer-portal"
+          element={
+            <ProtectedRoute roles={['Dealer']}>
+              <DealerPortalPage />
             </ProtectedRoute>
           }
         />

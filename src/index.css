@@ -28,3 +28,9 @@ body {
     display: none !important;
   }
 }
+
+/* Dealer placements past their expected return date — tinted so an overdue row is visible while
+   scanning the table, not only when the countdown tag is read. */
+.overdue-row > td {
+  background: #fff1f0 !important;
+}
