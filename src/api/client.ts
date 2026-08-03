@@ -1,4 +1,5 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { API_BASE_URL } from '../config/backend.config';
 import type { ApiError, AuthResponse } from '../types';
 
 /**
@@ -28,7 +29,7 @@ export const tokenStore = {
 };
 
 export const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -50,7 +51,7 @@ async function refreshAccessToken(): Promise<string> {
   const refreshToken = tokenStore.refresh;
   if (!refreshToken) throw new Error('No refresh token');
 
-  const { data } = await axios.post<AuthResponse>('/api/auth/refresh', { refreshToken });
+  const { data } = await axios.post<AuthResponse>(`${API_BASE_URL}/auth/refresh`, { refreshToken });
   tokenStore.set({ accessToken: data.accessToken, refreshToken: data.refreshToken ?? refreshToken });
   return data.accessToken;
 }
