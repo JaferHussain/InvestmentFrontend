@@ -9,9 +9,13 @@ import type { Investment } from '../../types';
 import { apiDate, date, money, percent } from '../../utils/format';
 import PendingDocumentPicker from './PendingDocumentPicker';
 import TransactionImageLink from './TransactionImageLink';
+import QuickShareButton from '../common/QuickShareButton';
+import { usePartyContact } from '../common/usePartyContact';
+import { transactionMessage } from '../../utils/quickShare';
 
 export default function InvestmentsTab({ investorId }: { investorId: number }) {
   const { data, isLoading } = useInvestments(investorId);
+  const contact = usePartyContact('Investor', investorId);
   const { canWrite, hasRole } = useAuth();
   // Investors get a single statement PDF from the Ledger tab instead of per-row receipts.
   const showReceipts = !hasRole('Investor');
@@ -109,6 +113,20 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
                     >
                       PDF
                     </Button>
+                  ),
+                },
+              ]
+            : []),
+          ...(contact.ready
+            ? [
+                {
+                  title: 'Notify',
+                  render: (_: unknown, row: Investment) => (
+                    <QuickShareButton
+                      phone={contact.phone}
+                      recipientName={contact.name}
+                      message={transactionMessage(contact, 'New investment', row.amount, row.investmentDate)}
+                    />
                   ),
                 },
               ]

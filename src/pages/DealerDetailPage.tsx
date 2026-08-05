@@ -3,6 +3,14 @@ import { Button, Card, Modal, Skeleton, Space, Switch, Tabs, Tag, Typography, me
 import { useNavigate, useParams } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useDealer, useDeleteDealer, useUpdateDealerStatus } from '../api/hooks';
+import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
+import QuickShareButton from '../components/common/QuickShareButton';
+import { usePartyContact } from '../components/common/usePartyContact';
+import { accountOpenedMessage } from '../utils/quickShare';
+import FixedInvestmentsTab from '../components/common/FixedInvestmentsTab';
+import FixedLedgerTab from '../components/common/FixedLedgerTab';
+import FixedReceiptsTab from '../components/common/FixedReceiptsTab';
+import FixedWithdrawalsTab from '../components/common/FixedWithdrawalsTab';
 import DealerInvestmentsTab from '../components/dealer/DealerInvestmentsTab';
 import DealerLedgerTab from '../components/dealer/DealerLedgerTab';
 import DealerProfileTab from '../components/dealer/DealerProfileTab';
@@ -22,6 +30,8 @@ export default function DealerDetailPage() {
   const { data } = useDealer(dealerId);
   const updateStatus = useUpdateDealerStatus(dealerId);
   const deleteDealer = useDeleteDealer();
+  const contact = usePartyContact('Dealer', dealerId);
+  const isFixed = data?.dealType === 'FixedReturn';
 
   const toggleStatus = async (active: boolean) => {
     try {
@@ -37,16 +47,30 @@ export default function DealerDetailPage() {
     Modal.confirm({
       title: `Delete ${data.dealerCode} — ${data.fullName}?`,
       content:
-        'This permanently removes the dealer along with every investment, withdrawal and profit payment on record. This cannot be undone.',
+        'This only succeeds if the dealer has no transaction history. If they have any investments, withdrawals or profit payments, you will be offered the choice to deactivate instead.',
       okText: 'Delete permanently',
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await deleteDealer.mutateAsync(dealerId);
+          await deleteDealer.mutateAsync({ id: dealerId });
           message.success('Dealer deleted.');
-          navigate('/my-investments');
+          navigate('/dealers');
         } catch (err) {
-          Modal.error({ title: 'Could not delete this dealer', content: errorMessage(err) });
+          if (errorMessage(err).includes('has transaction history')) {
+            offerDeactivateOrForceDelete({
+              code: data.dealerCode,
+              fullName: data.fullName,
+              onDeactivate: () => updateStatus.mutateAsync('Inactive'),
+              onForceDelete: async () => {
+                await deleteDealer.mutateAsync({ id: dealerId, force: true });
+                navigate('/dealers');
+              },
+              deactivatedMessage: 'Dealer deactivated.',
+              deletedMessage: 'Dealer and all transaction history deleted.',
+            });
+          } else {
+            Modal.error({ title: 'Could not delete this dealer', content: errorMessage(err) });
+          }
         }
       },
     });
@@ -58,7 +82,7 @@ export default function DealerDetailPage() {
     <>
       <Space style={{ marginBottom: 16, flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/my-investments')}>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/dealers')}>
             Back
           </Button>
           <Typography.Title level={4} style={{ margin: 0 }}>
@@ -68,6 +92,15 @@ export default function DealerDetailPage() {
         </Space>
 
         <Space>
+          {contact.ready && (
+            <QuickShareButton
+              variant="default"
+              label="Send account details"
+              phone={contact.phone}
+              recipientName={contact.name}
+              message={accountOpenedMessage(contact)}
+            />
+          )}
           <span>Active</span>
           <Switch checked={data.status === 'Active'} loading={updateStatus.isPending} onChange={toggleStatus} />
           <Button danger icon={<DeleteOutlined />} loading={deleteDealer.isPending} onClick={onDelete}>
@@ -81,11 +114,36 @@ export default function DealerDetailPage() {
           defaultActiveKey="profile"
           items={[
             { key: 'profile', label: 'Profile', children: <DealerProfileTab dealerId={dealerId} /> },
-            { key: 'investments', label: 'Investments', children: <DealerInvestmentsTab dealerId={dealerId} /> },
-            { key: 'profit', label: 'Profit', children: <DealerProfitTab dealerId={dealerId} /> },
-            { key: 'withdrawals', label: 'Withdrawals', children: <DealerWithdrawalsTab dealerId={dealerId} /> },
-            { key: 'ledger', label: 'Ledger', children: <DealerLedgerTab dealerId={dealerId} /> },
-            { key: 'receipts', label: 'Receipts', children: <DealerReceiptsTab dealerId={dealerId} /> },
+            ...(isFixed
+              ? [
+                  {
+                    key: 'investments',
+                    label: 'Investments',
+                    children: <FixedInvestmentsTab partyType="Dealer" partyId={dealerId} canWrite />,
+                  },
+                  {
+                    key: 'withdrawals',
+                    label: 'Withdrawals',
+                    children: <FixedWithdrawalsTab partyType="Dealer" partyId={dealerId} canWrite />,
+                  },
+                  {
+                    key: 'ledger',
+                    label: 'Ledger',
+                    children: <FixedLedgerTab partyType="Dealer" partyId={dealerId} />,
+                  },
+                  {
+                    key: 'receipts',
+                    label: 'Receipts',
+                    children: <FixedReceiptsTab partyType="Dealer" partyId={dealerId} />,
+                  },
+                ]
+              : [
+                  { key: 'investments', label: 'Investments', children: <DealerInvestmentsTab dealerId={dealerId} /> },
+                  { key: 'profit', label: 'Profit', children: <DealerProfitTab dealerId={dealerId} /> },
+                  { key: 'withdrawals', label: 'Withdrawals', children: <DealerWithdrawalsTab dealerId={dealerId} /> },
+                  { key: 'ledger', label: 'Ledger', children: <DealerLedgerTab dealerId={dealerId} /> },
+                  { key: 'receipts', label: 'Receipts', children: <DealerReceiptsTab dealerId={dealerId} /> },
+                ]),
           ]}
         />
       </Card>

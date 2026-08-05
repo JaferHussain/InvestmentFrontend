@@ -21,24 +21,66 @@ import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
-import { useCreateInvestor, useInvestors, type InvestorQuery } from '../api/hooks';
+import { useCreateInvestor, useDeleteInvestor, useInvestors, useUpdateInvestorStatus, type InvestorQuery } from '../api/hooks';
 import { MAX_VIDEO_SECONDS } from '../components/investor/documentRules';
 import PendingDocumentPicker from '../components/investor/PendingDocumentPicker';
+import PasswordConfirmModal from '../components/common/PasswordConfirmModal';
 import { useAuth } from '../context/AuthContext';
 import type { DocumentType, InvestorListItem, WhatsAppStatus } from '../types';
 import { apiDate, money } from '../utils/format';
 import { paymentMethodOptions } from '../utils/paymentMethods';
+import { usePasswordConfirm } from '../utils/confirmWithPassword';
+import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
 
-const CNIC_PATTERN = /^\d{5}-\d{7}-\d$/;
-const MOBILE_PATTERN = /^03\d{2}-\d{7}$/;
+const DEAL_TYPE_OPTIONS = [
+  { value: 'PercentageBased', label: 'Monthly % based — profit accrues daily from a rate' },
+  { value: 'FixedReturn', label: 'Fixed investment — a set amount comes back' },
+];
+
+const CNIC_PATTERN = /^\d{5}-?\d{7}-?\d$/;
+const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
 
 export default function InvestorsPage() {
   const navigate = useNavigate();
   const { canWrite } = useAuth();
   const [query, setQuery] = useState<InvestorQuery>({ page: 1, pageSize: 20, sortBy: 'created_at', sortDir: 'desc' });
   const [modalOpen, setModalOpen] = useState(false);
+  const deleteInvestor = useDeleteInvestor();
+  const updateStatus = useUpdateInvestorStatus();
+  const passwordConfirm = usePasswordConfirm();
 
   const { data, isFetching, error } = useInvestors(query);
+
+  const onDelete = async (row: InvestorListItem) => {
+    if (!(await passwordConfirm.confirm(`delete ${row.investorCode} — ${row.fullName}`))) return;
+
+    Modal.confirm({
+      title: `Delete ${row.investorCode} — ${row.fullName}?`,
+      content:
+        'This only succeeds if the investor has no transaction history. If they have any investments, withdrawals or profit payments, you will be offered the choice to deactivate instead.',
+      okText: 'Delete permanently',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await deleteInvestor.mutateAsync({ id: row.id });
+          message.success('Investor deleted.');
+        } catch (err) {
+          if (errorMessage(err).includes('has transaction history')) {
+            offerDeactivateOrForceDelete({
+              code: row.investorCode,
+              fullName: row.fullName,
+              onDeactivate: () => updateStatus.mutateAsync({ id: row.id, status: 'Inactive' }),
+              onForceDelete: () => deleteInvestor.mutateAsync({ id: row.id, force: true }),
+              deactivatedMessage: 'Investor deactivated.',
+              deletedMessage: 'Investor and all transaction history deleted.',
+            });
+          } else {
+            Modal.error({ title: 'Could not delete this investor', content: errorMessage(err) });
+          }
+        }
+      },
+    });
+  };
 
   return (
     <>
@@ -92,6 +134,13 @@ export default function InvestorsPage() {
             { title: 'Mobile', dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
             { title: 'CNIC', dataIndex: 'cnic', render: (v: string | null) => v ?? '—' },
             {
+              title: 'Type',
+              dataIndex: 'dealType',
+              render: (v: string) => (
+                <Tag color={v === 'FixedReturn' ? 'geekblue' : 'gold'}>{v === 'FixedReturn' ? 'Fixed' : '% Based'}</Tag>
+              ),
+            },
+            {
               title: 'Status',
               dataIndex: 'status',
               render: (value: string) => <Tag color={value === 'Active' ? 'green' : 'default'}>{value}</Tag>,
@@ -108,9 +157,16 @@ export default function InvestorsPage() {
             {
               title: 'Actions',
               render: (_, row) => (
-                <Button type="link" size="small" onClick={(e) => { e.stopPropagation(); navigate(`/investors/${row.id}`); }}>
-                  View
-                </Button>
+                <Space onClick={(e) => e.stopPropagation()}>
+                  <Button type="link" size="small" onClick={() => navigate(`/investors/${row.id}`)}>
+                    View
+                  </Button>
+                  {canWrite && (
+                    <Button danger type="link" size="small" onClick={() => onDelete(row)}>
+                      Delete
+                    </Button>
+                  )}
+                </Space>
               ),
             },
           ]}
@@ -118,6 +174,7 @@ export default function InvestorsPage() {
       </Card>
 
       <CreateInvestorModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <PasswordConfirmModal state={passwordConfirm.state} />
     </>
   );
 }
@@ -172,13 +229,17 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
   const [photo, setPhoto] = useState<File | null>(null);
   const [cnicImage, setCnicImage] = useState<File | null>(null);
   const [agreementVideo, setAgreementVideo] = useState<File | null>(null);
+  const [agreementImage, setAgreementImage] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const dealType = Form.useWatch('dealType', form) as string | undefined;
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const resetAll = () => {
     form.resetFields();
     setPhoto(null);
     setCnicImage(null);
     setAgreementVideo(null);
+    setAgreementImage(null);
   };
 
   /**
@@ -191,6 +252,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
       ['photo', photo],
       ['cnic-image', cnicImage],
       ['agreement-video', agreementVideo],
+      ['agreement-image', agreementImage],
     ];
 
     const failed: string[] = [];
@@ -210,23 +272,13 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   const onFinish = async (values: Record<string, unknown>) => {
-    // Documents are not Form.Items — they are files held in state until the investor row exists —
-    // so antd's `required` rules cannot see them. Checked here instead, before anything is created.
-    const missingDocs = [
-      !photo && 'profile photo',
-      !cnicImage && 'CNIC image',
-      !agreementVideo && 'agreement video',
-    ].filter(Boolean);
-
-    if (missingDocs.length > 0) {
-      message.error(`Attach the ${missingDocs.join(', ')} before creating the account.`);
-      return;
-    }
-
+    // Documents are optional — the account can be created without any of them and attached later
+    // from the profile tab.
     try {
       const result = await createInvestor.mutateAsync({
         ...values,
         initialInvestmentDate: apiDate(values.initialInvestmentDate as dayjs.Dayjs | undefined),
+        returnDate: apiDate(values.returnDate as dayjs.Dayjs | undefined),
       });
 
       setUploading(true);
@@ -284,18 +336,18 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         <Form.Item
           name="mobile"
           label="Mobile"
-          rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Format: 03XX-XXXXXXX' }]}
+          rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}
         >
-          <Input placeholder="0300-1234567" />
+          <Input placeholder="03001234567" />
         </Form.Item>
         {/* CNIC can never be edited once the account exists, so it is worth getting right here. */}
         <Form.Item
           name="cnic"
           label="CNIC"
-          rules={[{ required: true }, { pattern: CNIC_PATTERN, message: 'Format: XXXXX-XXXXXXX-X' }]}
+          rules={[{ required: true }, { pattern: CNIC_PATTERN, message: 'Enter a 13-digit CNIC number' }]}
           help="Cannot be changed after the account is created."
         >
-          <Input placeholder="35202-1234567-1" />
+          <Input placeholder="3520212345671" />
         </Form.Item>
         <Form.Item name="address" label="Address" rules={[{ required: true }]} style={{ marginTop: 16 }}>
           <Input.TextArea rows={2} />
@@ -303,9 +355,11 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
           <Select placeholder="Select how money moves to and from this investor" options={paymentMethodOptions} />
         </Form.Item>
-        <Form.Item name="bankAccount" label="Account / wallet number" rules={[{ required: true }]}>
-          <Input placeholder="Account title, IBAN or wallet number" />
-        </Form.Item>
+        {paymentMethod !== 'Cash' && (
+          <Form.Item name="bankAccount" label="Account / wallet number" rules={[{ required: true }]}>
+            <Input placeholder="Account title, IBAN or wallet number" />
+          </Form.Item>
+        )}
 
         <Divider orientation="left" plain style={{ marginTop: 8 }}>
           Documents
@@ -331,24 +385,73 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
           file={agreementVideo}
           onChange={setAgreementVideo}
         />
+        <PendingDocumentPicker
+          type="agreement-image"
+          label="Agreement image"
+          hint="JPG, PNG or WebP · max 5 MB"
+          file={agreementImage}
+          onChange={setAgreementImage}
+        />
 
         <Divider orientation="left" plain>
           Initial investment
         </Divider>
-        <Form.Item name="initialAmount" label="Amount" rules={[{ required: true }]} style={{ marginTop: 8 }}>
+        <Form.Item
+          name="dealType"
+          label="Investment type"
+          rules={[{ required: true }]}
+          initialValue="PercentageBased"
+          style={{ marginTop: 8 }}
+        >
+          <Select options={DEAL_TYPE_OPTIONS} />
+        </Form.Item>
+        <Form.Item name="initialAmount" label="Amount" rules={[{ required: true }]}>
           <InputNumber min={0.01} style={{ width: '100%' }} />
         </Form.Item>
-        {/* Optional even when an amount is entered: staff often take the money in before the rate
-            is agreed. The tranche is then booked at 0% and accrues nothing until it is set. */}
-        <Form.Item
-          name="initialProfitRate"
-          label="Monthly profit rate (%)"
-          help="Optional. Leave blank if the rate is not agreed yet — no profit accrues until it is set."
-        >
-          <InputNumber min={0.01} max={99.99} step={0.01} style={{ width: '100%' }} />
-        </Form.Item>
+
+        {dealType === 'FixedReturn' ? (
+          <>
+            <Form.Item
+              name="returnAmount"
+              label="Fixed return amount (PKR)"
+              rules={[
+                { required: true },
+                ({ getFieldValue }) => ({
+                  validator: (_, value: number) =>
+                    value === undefined || value === null || value >= (getFieldValue('initialAmount') ?? 0)
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('The return cannot be less than the amount invested.')),
+                }),
+              ]}
+              help="The whole sum coming back, capital included. No monthly rate applies."
+            >
+              <InputNumber min={0.01} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item
+              name="returnDate"
+              label="Return due on"
+              rules={[{ required: true }]}
+              help="Becomes the default date for any further investments on this account."
+            >
+              <DatePicker style={{ width: '100%' }} />
+            </Form.Item>
+          </>
+        ) : (
+          /* Optional even when an amount is entered: staff often take the money in before the rate
+             is agreed. The tranche is then booked at 0% and accrues nothing until it is set. */
+          <Form.Item
+            name="initialProfitRate"
+            label="Monthly profit rate (%)"
+            help="Optional. Leave blank if the rate is not agreed yet — no profit accrues until it is set."
+          >
+            <InputNumber min={0.01} max={99.99} step={0.01} style={{ width: '100%' }} />
+          </Form.Item>
+        )}
         <Form.Item name="initialInvestmentDate" label="Investment date" rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
+        </Form.Item>
+        <Form.Item name="notes" label="Notes">
+          <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>
       </Form>
     </Modal>

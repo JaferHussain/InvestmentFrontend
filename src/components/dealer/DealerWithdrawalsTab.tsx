@@ -11,6 +11,11 @@ import { paymentMethodOptions } from '../../utils/paymentMethods';
 import { trancheOptionLabel, withdrawalShare } from '../../utils/withdrawalShare';
 import PendingDocumentPicker from '../investor/PendingDocumentPicker';
 import TransactionImageLink from '../investor/TransactionImageLink';
+import TransactionAccountField from '../common/TransactionAccountField';
+import { useTransactionAccountField } from '../../utils/transactionAccountField';
+import QuickShareButton from '../common/QuickShareButton';
+import { usePartyContact } from '../common/usePartyContact';
+import { transactionMessage } from '../../utils/quickShare';
 
 /** Mirrors the investor Withdrawals tab: money coming back out of a specific tranche. */
 export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number }) {
@@ -22,10 +27,13 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const addReturn = useAddDealerReturn(dealerId);
+  const accountField = useTransactionAccountField('Dealer', dealerId);
+  const contact = usePartyContact('Dealer', dealerId);
 
   // Watched so the share-of-investment line can update as the amount is typed.
   const selectedPlacementId = Form.useWatch('placementId', form) as number | undefined;
   const enteredAmount = Form.useWatch('amount', form) as number | undefined;
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const openPlacements = (placements ?? []).filter((p) => p.remainingAmount > 0);
 
@@ -55,6 +63,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
         paymentMethod: values.paymentMethod as string | undefined,
         transactionImage,
       });
+      await accountField.commitIfChanged();
       message.success('Withdrawal recorded.');
       form.resetFields();
       setTransactionImage(null);
@@ -134,6 +143,20 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
               </Button>
             ),
           },
+          ...(contact.ready
+            ? [
+                {
+                  title: 'Notify',
+                  render: (_: unknown, row: DealerPrincipalReturn) => (
+                    <QuickShareButton
+                      phone={contact.phone}
+                      recipientName={contact.name}
+                      message={transactionMessage(contact, 'Capital withdrawal', row.amount, row.returnDate)}
+                    />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -172,6 +195,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
           <Form.Item name="paymentMethod" label="Payment method">
             <Select placeholder="How the money came back" allowClear options={paymentMethodOptions} />
           </Form.Item>
+          <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
           <Form.Item name="reason" label="Reason">
             <Input.TextArea rows={2} />
           </Form.Item>

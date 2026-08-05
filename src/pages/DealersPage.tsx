@@ -1,20 +1,15 @@
 import { PlusOutlined } from '@ant-design/icons';
 import {
-  Alert,
   Button,
   Card,
-  Col,
   DatePicker,
   Divider,
   Form,
   Input,
   InputNumber,
   Modal,
-  Row,
   Select,
-  Skeleton,
   Space,
-  Statistic,
   Table,
   Tag,
   Typography,
@@ -22,153 +17,83 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
-import { useCreateDealer, useDealerDashboardSummary, useDealers, useDeleteDealer } from '../api/hooks';
+import { useCreateDealer, useDealers, useDeleteDealer } from '../api/hooks';
+import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
 import { MAX_VIDEO_SECONDS } from '../components/investor/documentRules';
 import PendingDocumentPicker from '../components/investor/PendingDocumentPicker';
-import type { DealerListItem, DocumentType, RecentTransaction } from '../types';
+import PasswordConfirmModal from '../components/common/PasswordConfirmModal';
+import { usePasswordConfirm } from '../utils/confirmWithPassword';
+import type { DealerListItem, DocumentType } from '../types';
 import { apiDate, date, money } from '../utils/format';
 import { paymentMethodOptions } from '../utils/paymentMethods';
 
-const MOBILE_PATTERN = /^03\d{2}-\d{7}$/;
-const CNIC_PATTERN = /^\d{5}-\d{7}-\d$/;
+const DEAL_TYPE_OPTIONS = [
+  { value: 'PercentageBased', label: 'Monthly % based — profit accrues daily from a rate' },
+  { value: 'FixedReturn', label: 'Fixed investment — a set amount comes back' },
+];
 
-const TYPE_COLOR: Record<string, string> = {
-  Investment: 'blue',
-  Withdrawal: 'orange',
-  'Profit Payment': 'green',
-};
+const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
+const CNIC_PATTERN = /^\d{5}-?\d{7}-?\d$/;
 
-/**
- * The admin's own placements with dealers — laid out exactly like the main Dashboard + Investors
- * pages combined: KPI cards, two charts, a recent-transactions feed, then the searchable list.
- * Same shapes, same words, so nothing here needs a separate mental model to read.
- */
+/** The Dealers list — mirrors the Investors page exactly: search, table, add, view, delete. */
 export default function DealersPage() {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { data: summary, isLoading: loadingSummary, error: summaryError } = useDealerDashboardSummary();
   const { data, isLoading } = useDealers(search || undefined);
   const deleteDealer = useDeleteDealer();
+  const passwordConfirm = usePasswordConfirm();
+  const qc = useQueryClient();
 
-  const onDelete = (row: DealerListItem) =>
+  const onDelete = async (row: DealerListItem) => {
+    if (!(await passwordConfirm.confirm(`delete ${row.dealerCode} — ${row.fullName}`))) return;
+
     Modal.confirm({
       title: `Delete ${row.dealerCode} — ${row.fullName}?`,
       content:
-        'This permanently removes the dealer along with every investment, withdrawal and profit payment on record. This cannot be undone.',
+        'This only succeeds if the dealer has no transaction history. If they have any investments, withdrawals or profit payments, you will be offered the choice to deactivate instead.',
       okText: 'Delete permanently',
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await deleteDealer.mutateAsync(row.id);
+          await deleteDealer.mutateAsync({ id: row.id });
           message.success('Dealer deleted.');
         } catch (err) {
-          Modal.error({ title: 'Could not delete this dealer', content: errorMessage(err) });
+          if (errorMessage(err).includes('has transaction history')) {
+            offerDeactivateOrForceDelete({
+              code: row.dealerCode,
+              fullName: row.fullName,
+              onDeactivate: async () => {
+                await api.patch(`/dealers/${row.id}/status`, { status: 'Inactive' });
+                qc.invalidateQueries({ queryKey: ['dealers'] });
+              },
+              onForceDelete: () => deleteDealer.mutateAsync({ id: row.id, force: true }),
+              deactivatedMessage: 'Dealer deactivated.',
+              deletedMessage: 'Dealer and all transaction history deleted.',
+            });
+          } else {
+            Modal.error({ title: 'Could not delete this dealer', content: errorMessage(err) });
+          }
         }
       },
     });
-
-  const kpis = summary
-    ? [
-        { title: 'Total dealers', value: summary.totalDealers, suffix: `/ ${summary.activeDealers} active` },
-        { title: 'Total capital', value: money(summary.totalCapital), prefix: 'PKR' },
-        { title: "Today's due profit", value: money(summary.todayDueProfit), prefix: 'PKR' },
-        { title: 'Received this month', value: money(summary.thisMonthReceivedProfit), prefix: 'PKR' },
-        { title: 'Outstanding profit', value: money(summary.outstandingProfit), prefix: 'PKR' },
-        { title: 'Capital + liabilities', value: money(summary.totalCapitalPlusLiabilities), prefix: 'PKR' },
-      ]
-    : [];
+  };
 
   return (
     <>
       <Space style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap' }}>
         <Typography.Title level={3} style={{ margin: 0 }}>
-          My Investment Dashboard
+          Dealers
         </Typography.Title>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
           Add dealer
         </Button>
       </Space>
 
-      {summaryError ? (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="Could not load the dashboard summary."
-          description={errorMessage(summaryError)}
-        />
-      ) : loadingSummary || !summary ? (
-        <Skeleton active paragraph={{ rows: 6 }} />
-      ) : (
-        <>
-          <Row gutter={[16, 16]}>
-            {kpis.map((kpi) => (
-              <Col key={kpi.title} xs={24} sm={12} lg={8} xl={4}>
-                <Card>
-                  <Statistic title={kpi.title} value={kpi.value} prefix={kpi.prefix} suffix={kpi.suffix} valueStyle={{ fontSize: 20 }} />
-                </Card>
-              </Col>
-            ))}
-          </Row>
-
-          <Card title="Profit received — last 12 months" style={{ marginTop: 16 }}>
-            <div style={{ width: '100%', height: 280 }}>
-              <ResponsiveContainer>
-                <BarChart data={summary.monthlyReceivedProfit} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tickLine={false} />
-                  <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
-                  <ChartTooltip formatter={(v: number) => `PKR ${money(v)}`} />
-                  <Bar dataKey="amount" fill="#1677ff" radius={[4, 4, 0, 0]} name="Profit received" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-
-          <Card title="Capital given vs received — last 12 months" style={{ marginTop: 16 }}>
-            <div style={{ width: '100%', height: 280 }}>
-              <ResponsiveContainer>
-                <BarChart data={summary.monthlyCapitalFlow} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tickLine={false} />
-                  <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
-                  <ChartTooltip formatter={(v: number) => `PKR ${money(v)}`} />
-                  <Legend />
-                  <Bar dataKey="given" fill="#cf1322" radius={[4, 4, 0, 0]} name="Capital given" />
-                  <Bar dataKey="received" fill="#3f8600" radius={[4, 4, 0, 0]} name="Capital received" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-
-          <Card title="Recent transactions" style={{ marginTop: 16 }}>
-            <Table<RecentTransaction>
-              dataSource={summary.recentTransactions}
-              rowKey={(row, index) => `${row.investorCode}-${row.date}-${index}`}
-              pagination={false}
-              size="small"
-              scroll={{ x: 'max-content' }}
-              columns={[
-                { title: 'Date', dataIndex: 'date', render: date },
-                {
-                  title: 'Type',
-                  dataIndex: 'type',
-                  render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{value}</Tag>,
-                },
-                { title: 'Code', dataIndex: 'investorCode' },
-                { title: 'Dealer', dataIndex: 'investorName' },
-                { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-              ]}
-            />
-          </Card>
-        </>
-      )}
-
-      <Card style={{ marginTop: 16 }}>
+      <Card>
         <Input.Search
           allowClear
           placeholder="Search by name, mobile, CNIC or code"
@@ -181,11 +106,18 @@ export default function DealersPage() {
           loading={isLoading}
           dataSource={data ?? []}
           scroll={{ x: 'max-content' }}
-          onRow={(row) => ({ onClick: () => navigate(`/my-investments/${row.id}`), style: { cursor: 'pointer' } })}
+          onRow={(row) => ({ onClick: () => navigate(`/dealers/${row.id}`), style: { cursor: 'pointer' } })}
           columns={[
             { title: 'Code', dataIndex: 'dealerCode' },
             { title: 'Name', dataIndex: 'fullName' },
             { title: 'Mobile', dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
+            {
+              title: 'Type',
+              dataIndex: 'dealType',
+              render: (v: string) => (
+                <Tag color={v === 'FixedReturn' ? 'geekblue' : 'gold'}>{v === 'FixedReturn' ? 'Fixed' : '% Based'}</Tag>
+              ),
+            },
             {
               title: 'Status',
               dataIndex: 'status',
@@ -218,7 +150,7 @@ export default function DealersPage() {
               title: 'Actions',
               render: (_, row) => (
                 <Space onClick={(e) => e.stopPropagation()}>
-                  <Button type="link" size="small" onClick={() => navigate(`/my-investments/${row.id}`)}>
+                  <Button type="link" size="small" onClick={() => navigate(`/dealers/${row.id}`)}>
                     View
                   </Button>
                   <Button danger type="link" size="small" onClick={() => onDelete(row)}>
@@ -232,6 +164,7 @@ export default function DealersPage() {
       </Card>
 
       <CreateDealerModal open={open} onClose={() => setOpen(false)} />
+      <PasswordConfirmModal state={passwordConfirm.state} />
     </>
   );
 }
@@ -248,13 +181,17 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
   const [photo, setPhoto] = useState<File | null>(null);
   const [cnicImage, setCnicImage] = useState<File | null>(null);
   const [agreementVideo, setAgreementVideo] = useState<File | null>(null);
+  const [agreementImage, setAgreementImage] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const dealType = Form.useWatch('dealType', form) as string | undefined;
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const resetAll = () => {
     form.resetFields();
     setPhoto(null);
     setCnicImage(null);
     setAgreementVideo(null);
+    setAgreementImage(null);
   };
 
   const uploadPending = async (dealerId: number): Promise<string[]> => {
@@ -262,6 +199,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
       ['photo', photo],
       ['cnic-image', cnicImage],
       ['agreement-video', agreementVideo],
+      ['agreement-image', agreementImage],
     ];
 
     const failed: string[] = [];
@@ -286,6 +224,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         ...values,
         initialPlacementDate: apiDate(values.initialPlacementDate as dayjs.Dayjs | undefined),
         initialExpectedReturnDate: apiDate(values.initialExpectedReturnDate as dayjs.Dayjs | undefined),
+        returnDate: apiDate(values.returnDate as dayjs.Dayjs | undefined),
       });
 
       setUploading(true);
@@ -315,7 +254,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
       });
       resetAll();
       onClose();
-      navigate(`/my-investments/${result.dealer.id}`);
+      navigate(`/dealers/${result.dealer.id}`);
     } catch (err) {
       setUploading(false);
       message.error(errorMessage(err));
@@ -343,17 +282,17 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         <Form.Item
           name="mobile"
           label="Mobile"
-          rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Format: 03XX-XXXXXXX' }]}
+          rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}
         >
-          <Input placeholder="0300-1234567" />
+          <Input placeholder="03001234567" />
         </Form.Item>
         <Form.Item
           name="cnic"
           label="CNIC"
-          rules={[{ required: true }, { pattern: CNIC_PATTERN, message: 'Format: XXXXX-XXXXXXX-X' }]}
+          rules={[{ required: true }, { pattern: CNIC_PATTERN, message: 'Enter a 13-digit CNIC number' }]}
           help="Cannot be changed after the account is created."
         >
-          <Input placeholder="35202-1234567-1" />
+          <Input placeholder="3520212345671" />
         </Form.Item>
         <Form.Item name="address" label="Address" rules={[{ required: true }]} style={{ marginTop: 16 }}>
           <Input.TextArea rows={2} />
@@ -364,9 +303,11 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
             options={paymentMethodOptions}
           />
         </Form.Item>
-        <Form.Item name="accountNumber" label="Account / wallet number" rules={[{ required: true }]}>
-          <Input placeholder="Account title, IBAN or wallet number" />
-        </Form.Item>
+        {paymentMethod !== 'Cash' && (
+          <Form.Item name="accountNumber" label="Account / wallet number" rules={[{ required: true }]}>
+            <Input placeholder="Account title, IBAN or wallet number" />
+          </Form.Item>
+        )}
 
         <Divider orientation="left" plain style={{ marginTop: 8 }}>
           Documents
@@ -392,25 +333,76 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
           file={agreementVideo}
           onChange={setAgreementVideo}
         />
+        <PendingDocumentPicker
+          type="agreement-image"
+          label="Agreement image"
+          hint="JPG, PNG or WebP · max 5 MB"
+          file={agreementImage}
+          onChange={setAgreementImage}
+        />
 
         <Divider orientation="left" plain>
           Initial investment
         </Divider>
-        <Form.Item name="initialAmount" label="Amount" rules={[{ required: true }]} style={{ marginTop: 8 }}>
+        <Form.Item
+          name="dealType"
+          label="Investment type"
+          rules={[{ required: true }]}
+          initialValue="PercentageBased"
+          style={{ marginTop: 8 }}
+        >
+          <Select options={DEAL_TYPE_OPTIONS} />
+        </Form.Item>
+        <Form.Item name="initialAmount" label="Amount" rules={[{ required: true }]}>
           <InputNumber min={0.01} style={{ width: '100%' }} />
         </Form.Item>
-        <Form.Item
-          name="initialProfitRate"
-          label="Monthly profit rate (%)"
-          help="Optional. Leave blank if the rate is not agreed yet — no profit accrues until it is set."
-        >
-          <InputNumber min={0} max={99.99} step={0.01} style={{ width: '100%' }} />
-        </Form.Item>
+
+        {dealType === 'FixedReturn' ? (
+          <>
+            <Form.Item
+              name="returnAmount"
+              label="Fixed return amount (PKR)"
+              rules={[
+                { required: true },
+                ({ getFieldValue }) => ({
+                  validator: (_, value: number) =>
+                    value === undefined || value === null || value >= (getFieldValue('initialAmount') ?? 0)
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('The return cannot be less than the amount invested.')),
+                }),
+              ]}
+              help="The whole sum coming back, capital included. No monthly rate applies."
+            >
+              <InputNumber min={0.01} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item
+              name="returnDate"
+              label="Return due on"
+              rules={[{ required: true }]}
+              help="Becomes the default date for any further investments on this account."
+            >
+              <DatePicker style={{ width: '100%' }} />
+            </Form.Item>
+          </>
+        ) : (
+          <Form.Item
+            name="initialProfitRate"
+            label="Monthly profit rate (%)"
+            help="Optional. Leave blank if the rate is not agreed yet — no profit accrues until it is set."
+          >
+            <InputNumber min={0} max={99.99} step={0.01} style={{ width: '100%' }} />
+          </Form.Item>
+        )}
         <Form.Item name="initialPlacementDate" label="Investment date" rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
-        <Form.Item name="initialExpectedReturnDate" label="Profit expected on" help="Used for the countdown on the dealer's page.">
-          <DatePicker style={{ width: '100%' }} />
+        {dealType !== 'FixedReturn' && (
+          <Form.Item name="initialExpectedReturnDate" label="Profit expected on" help="Used for the countdown on the dealer's page.">
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+        )}
+        <Form.Item name="notes" label="Notes">
+          <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>
       </Form>
     </Modal>

@@ -18,6 +18,7 @@ import type {
   DealerPrincipalReturn,
   DealerProfitReceipt,
   DocumentType,
+  FixedAccount,
   Investment,
   Investor,
   InvestorCredentials,
@@ -119,6 +120,19 @@ export const useResetInvestorPassword = (id: number) =>
     mutationFn: async () =>
       (await api.post<InvestorCredentials>(`/investors/${id}/reset-password`)).data,
   });
+
+/**
+ * Without `force`, this fails once the investor has any transaction history. Pass `force: true`
+ * only after the admin has explicitly chosen to delete that history along with the account.
+ */
+export const useDeleteInvestor = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, force = false }: { id: number; force?: boolean }) =>
+      api.delete(`/investors/${id}`, { params: { force } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['investors'] }),
+  });
+};
 
 export const useUpdateInvestorStatus = () => {
   const qc = useQueryClient();
@@ -567,10 +581,15 @@ export const useResetDealerPassword = (id: number) =>
     mutationFn: async () => (await api.post<DealerCredentials>(`/dealers/${id}/reset-password`)).data,
   });
 
+/**
+ * Without `force`, this fails once the dealer has any transaction history. Pass `force: true` only
+ * after the admin has explicitly chosen to delete that history along with the account.
+ */
 export const useDeleteDealer = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: number) => api.delete(`/dealers/${id}`),
+    mutationFn: async ({ id, force = false }: { id: number; force?: boolean }) =>
+      api.delete(`/dealers/${id}`, { params: { force } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['dealers'] }),
   });
 };
@@ -711,5 +730,165 @@ export const useUploadDealerDocument = (dealerId: number) => {
 /** Fetches a dealer document as an object URL; the caller must revoke it. */
 export async function fetchDealerDocumentUrl(dealerId: number, type: DocumentType): Promise<string> {
   const response = await api.get(`/dealers/${dealerId}/documents/${type}`, { responseType: 'blob' });
+  return URL.createObjectURL(response.data as Blob);
+}
+
+
+// ---------- fixed-return investments ----------
+//
+// One set of hooks for both books: the API shape is identical, only the base path differs.
+
+const fixedBase = (partyType: 'Investor' | 'Dealer', partyId: number) =>
+  partyType === 'Investor' ? `/investors/${partyId}/fixed` : `/dealers/${partyId}/fixed`;
+
+export const fixedAccountKey = (partyType: 'Investor' | 'Dealer', partyId: number) =>
+  ['fixed-account', partyType, partyId] as const;
+
+export const useFixedAccount = (partyType: 'Investor' | 'Dealer', partyId: number, enabled = true) =>
+  useQuery({
+    queryKey: fixedAccountKey(partyType, partyId),
+    queryFn: () => get<FixedAccount>(fixedBase(partyType, partyId)),
+    enabled: enabled && partyId > 0,
+  });
+
+/** Both writes move the same totals, so one helper refreshes everything they touch. */
+const invalidateFixed = (
+  qc: ReturnType<typeof useQueryClient>,
+  partyType: 'Investor' | 'Dealer',
+  partyId: number,
+) => {
+  qc.invalidateQueries({ queryKey: fixedAccountKey(partyType, partyId) });
+  if (partyType === 'Investor') {
+    qc.invalidateQueries({ queryKey: queryKeys.investor(partyId) });
+    qc.invalidateQueries({ queryKey: ['investors'] });
+  } else {
+    qc.invalidateQueries({ queryKey: ['dealers'] });
+    qc.invalidateQueries({ queryKey: ['dealer-dashboard-summary'] });
+    qc.invalidateQueries({ queryKey: ['dealer-account-dashboard', partyId] });
+  }
+};
+
+export interface AddFixedInvestmentInput {
+  amount: number;
+  returnAmount: number;
+  investDate: string;
+  dueDate: string;
+  paymentMethod?: string;
+  notes?: string;
+  transactionImage?: File | null;
+}
+
+export interface AddFixedWithdrawalInput {
+  fixedInvestmentId: number;
+  amount: number;
+  withdrawDate: string;
+  paymentMethod?: string;
+  notes?: string;
+  transactionImage?: File | null;
+}
+
+/** Multipart so the proof image travels with the movement, as everywhere else in the system. */
+export const useAddFixedInvestment = (partyType: 'Investor' | 'Dealer', partyId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: AddFixedInvestmentInput) => {
+      const form = new FormData();
+      form.append('amount', String(input.amount));
+      form.append('returnAmount', String(input.returnAmount));
+      form.append('investDate', input.investDate);
+      form.append('dueDate', input.dueDate);
+      if (input.paymentMethod) form.append('paymentMethod', input.paymentMethod);
+      if (input.notes) form.append('notes', input.notes);
+      if (input.transactionImage) form.append('transactionImage', input.transactionImage);
+
+      const { data } = await api.post(`${fixedBase(partyType, partyId)}/investments`, form, {
+        headers: { 'Content-Type': undefined },
+      });
+      return data;
+    },
+    onSuccess: () => invalidateFixed(qc, partyType, partyId),
+  });
+};
+
+export const useAddFixedWithdrawal = (partyType: 'Investor' | 'Dealer', partyId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: AddFixedWithdrawalInput) => {
+      const form = new FormData();
+      form.append('fixedInvestmentId', String(input.fixedInvestmentId));
+      form.append('amount', String(input.amount));
+      form.append('withdrawDate', input.withdrawDate);
+      if (input.paymentMethod) form.append('paymentMethod', input.paymentMethod);
+      if (input.notes) form.append('notes', input.notes);
+      if (input.transactionImage) form.append('transactionImage', input.transactionImage);
+
+      const { data } = await api.post(`${fixedBase(partyType, partyId)}/withdrawals`, form, {
+        headers: { 'Content-Type': undefined },
+      });
+      return data;
+    },
+    onSuccess: () => invalidateFixed(qc, partyType, partyId),
+  });
+};
+
+/** Attaches proof after the fact to a fixed investment recorded without one. */
+export const useUploadFixedInvestmentImage = (partyType: 'Investor' | 'Dealer', partyId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ investmentId, file }: { investmentId: number; file: File }) => {
+      const form = new FormData();
+      form.append('file', file);
+      const { data } = await api.post(
+        `${fixedBase(partyType, partyId)}/investments/${investmentId}/transaction-image`,
+        form,
+        { headers: { 'Content-Type': undefined } },
+      );
+      return data;
+    },
+    onSuccess: () => invalidateFixed(qc, partyType, partyId),
+  });
+};
+
+/** Attaches proof after the fact to a fixed withdrawal recorded without one. */
+export const useUploadFixedWithdrawalImage = (partyType: 'Investor' | 'Dealer', partyId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ withdrawalId, file }: { withdrawalId: number; file: File }) => {
+      const form = new FormData();
+      form.append('file', file);
+      const { data } = await api.post(
+        `${fixedBase(partyType, partyId)}/withdrawals/${withdrawalId}/transaction-image`,
+        form,
+        { headers: { 'Content-Type': undefined } },
+      );
+      return data;
+    },
+    onSuccess: () => invalidateFixed(qc, partyType, partyId),
+  });
+};
+
+/** Fetches a fixed investment's proof image as an object URL; caller must revoke it. */
+export async function fetchFixedInvestmentImageUrl(
+  partyType: 'Investor' | 'Dealer',
+  partyId: number,
+  investmentId: number,
+): Promise<string> {
+  const response = await api.get(
+    `${fixedBase(partyType, partyId)}/investments/${investmentId}/transaction-image`,
+    { responseType: 'blob' },
+  );
+  return URL.createObjectURL(response.data as Blob);
+}
+
+/** Fetches a fixed withdrawal's proof image as an object URL; caller must revoke it. */
+export async function fetchFixedWithdrawalImageUrl(
+  partyType: 'Investor' | 'Dealer',
+  partyId: number,
+  withdrawalId: number,
+): Promise<string> {
+  const response = await api.get(
+    `${fixedBase(partyType, partyId)}/withdrawals/${withdrawalId}/transaction-image`,
+    { responseType: 'blob' },
+  );
   return URL.createObjectURL(response.data as Blob);
 }

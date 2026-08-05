@@ -10,9 +10,13 @@ import { apiDate, date, money } from '../../utils/format';
 import { trancheOptionLabel, withdrawalShare } from '../../utils/withdrawalShare';
 import PendingDocumentPicker from './PendingDocumentPicker';
 import TransactionImageLink from './TransactionImageLink';
+import QuickShareButton from '../common/QuickShareButton';
+import { usePartyContact } from '../common/usePartyContact';
+import { transactionMessage } from '../../utils/quickShare';
 
 export default function WithdrawalsTab({ investorId }: { investorId: number }) {
   const { data, isLoading } = useWithdrawals(investorId);
+  const contact = usePartyContact('Investor', investorId);
   const { data: investments } = useInvestments(investorId);
   const { canWrite, hasRole } = useAuth();
   // Investors get a single statement PDF from the Ledger tab instead of per-row receipts.
@@ -117,6 +121,20 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
                     >
                       PDF
                     </Button>
+                  ),
+                },
+              ]
+            : []),
+          ...(contact.ready
+            ? [
+                {
+                  title: 'Notify',
+                  render: (_: unknown, row: Withdrawal) => (
+                    <QuickShareButton
+                      phone={contact.phone}
+                      recipientName={contact.name}
+                      message={transactionMessage(contact, 'Capital withdrawal', row.amount, row.withdrawalDate)}
+                    />
                   ),
                 },
               ]

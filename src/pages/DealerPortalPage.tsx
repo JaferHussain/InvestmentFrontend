@@ -1,10 +1,15 @@
 import { Alert, Card, Tabs, Typography } from 'antd';
+import FixedDashboard from '../components/common/FixedDashboard';
+import FixedInvestmentsTab from '../components/common/FixedInvestmentsTab';
+import FixedLedgerTab from '../components/common/FixedLedgerTab';
+import FixedWithdrawalsTab from '../components/common/FixedWithdrawalsTab';
 import DealerInvestmentsTab from '../components/dealer/DealerInvestmentsTab';
 import DealerLedgerTab from '../components/dealer/DealerLedgerTab';
 import DealerMyDashboard from '../components/dealer/DealerMyDashboard';
 import DealerProfileTab from '../components/dealer/DealerProfileTab';
 import DealerProfitTab from '../components/dealer/DealerProfitTab';
 import DealerWithdrawalsTab from '../components/dealer/DealerWithdrawalsTab';
+import { useDealer } from '../api/hooks';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -19,6 +24,8 @@ import { useAuth } from '../context/AuthContext';
 export default function DealerPortalPage() {
   const { user } = useAuth();
   const dealerId = user?.dealerId ?? 0;
+  const { data: dealer } = useDealer(dealerId);
+  const isFixed = dealer?.dealType === 'FixedReturn';
 
   if (!dealerId) {
     return <Alert type="error" showIcon message="This account is not linked to a dealer record." />;
@@ -32,12 +39,43 @@ export default function DealerPortalPage() {
         <Tabs
           defaultActiveKey="overview"
           items={[
-            { key: 'overview', label: 'Overview', children: <DealerMyDashboard dealerId={dealerId} /> },
+            {
+              key: 'overview',
+              label: 'Overview',
+              children: isFixed ? (
+                <FixedDashboard partyType="Dealer" partyId={dealerId} />
+              ) : (
+                <DealerMyDashboard dealerId={dealerId} />
+              ),
+            },
             { key: 'profile', label: 'Profile', children: <DealerProfileTab dealerId={dealerId} /> },
-            { key: 'investments', label: 'Investments', children: <DealerInvestmentsTab dealerId={dealerId} /> },
-            { key: 'profit', label: 'Profit', children: <DealerProfitTab dealerId={dealerId} /> },
-            { key: 'withdrawals', label: 'Withdrawals', children: <DealerWithdrawalsTab dealerId={dealerId} /> },
-            { key: 'ledger', label: 'Ledger', children: <DealerLedgerTab dealerId={dealerId} /> },
+            ...(isFixed
+              ? [
+                  {
+                    key: 'investments',
+                    label: 'Investments',
+                    children: <FixedInvestmentsTab partyType="Dealer" partyId={dealerId} canWrite={false} />,
+                  },
+                  {
+                    key: 'withdrawals',
+                    label: 'Withdrawals',
+                    children: <FixedWithdrawalsTab partyType="Dealer" partyId={dealerId} canWrite={false} />,
+                  },
+                ]
+              : [
+                  { key: 'investments', label: 'Investments', children: <DealerInvestmentsTab dealerId={dealerId} /> },
+                  { key: 'profit', label: 'Profit', children: <DealerProfitTab dealerId={dealerId} /> },
+                  { key: 'withdrawals', label: 'Withdrawals', children: <DealerWithdrawalsTab dealerId={dealerId} /> },
+                ]),
+            {
+              key: 'ledger',
+              label: 'Ledger',
+              children: isFixed ? (
+                <FixedLedgerTab partyType="Dealer" partyId={dealerId} />
+              ) : (
+                <DealerLedgerTab dealerId={dealerId} />
+              ),
+            },
           ]}
         />
       </Card>

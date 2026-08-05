@@ -10,6 +10,11 @@ import { apiDate, date, money, percent } from '../../utils/format';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import PendingDocumentPicker from '../investor/PendingDocumentPicker';
 import TransactionImageLink from '../investor/TransactionImageLink';
+import TransactionAccountField from '../common/TransactionAccountField';
+import { useTransactionAccountField } from '../../utils/transactionAccountField';
+import QuickShareButton from '../common/QuickShareButton';
+import { usePartyContact } from '../common/usePartyContact';
+import { transactionMessage } from '../../utils/quickShare';
 
 /** Countdown tag for one tranche's expected return date — same red/orange/blue scheme used elsewhere. */
 function DueTag({ days, overdue }: { days: number | null; overdue: boolean }) {
@@ -27,6 +32,9 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const addPlacement = useAddDealerPlacement(dealerId);
+  const accountField = useTransactionAccountField('Dealer', dealerId);
+  const contact = usePartyContact('Dealer', dealerId);
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const onFinish = async (values: Record<string, unknown>) => {
     try {
@@ -39,6 +47,7 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
         paymentMethod: values.paymentMethod as string | undefined,
         transactionImage,
       });
+      await accountField.commitIfChanged();
       message.success('Investment added.');
       form.resetFields();
       setTransactionImage(null);
@@ -129,6 +138,20 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
               </Button>
             ),
           },
+          ...(contact.ready
+            ? [
+                {
+                  title: 'Notify',
+                  render: (_: unknown, row: DealerPlacement) => (
+                    <QuickShareButton
+                      phone={contact.phone}
+                      recipientName={contact.name}
+                      message={transactionMessage(contact, 'New investment', row.amount, row.placementDate)}
+                    />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -156,6 +179,7 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
           <Form.Item name="paymentMethod" label="Payment method">
             <Select placeholder="How the money was handed over" allowClear options={paymentMethodOptions} />
           </Form.Item>
+          <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
           <Form.Item name="notes" label="Notes">
             <Input.TextArea rows={2} />
           </Form.Item>

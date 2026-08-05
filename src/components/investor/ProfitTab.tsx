@@ -26,6 +26,11 @@ import { apiDate, date, money, percent } from '../../utils/format';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import PendingDocumentPicker from './PendingDocumentPicker';
 import TransactionImageLink from './TransactionImageLink';
+import TransactionAccountField from '../common/TransactionAccountField';
+import { useTransactionAccountField } from '../../utils/transactionAccountField';
+import QuickShareButton from '../common/QuickShareButton';
+import { usePartyContact } from '../common/usePartyContact';
+import { transactionMessage } from '../../utils/quickShare';
 
 
 export default function ProfitTab({ investorId }: { investorId: number }) {
@@ -36,6 +41,9 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
+  const accountField = useTransactionAccountField('Investor', investorId);
+  const contact = usePartyContact('Investor', investorId);
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const from = apiDate(range[0]);
   const to = apiDate(range[1]);
@@ -53,6 +61,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
         notes: values.notes as string | undefined,
         transactionImage,
       });
+      await accountField.commitIfChanged();
       message.success('Profit payment recorded.');
       form.resetFields();
       setTransactionImage(null);
@@ -191,6 +200,20 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
                   },
                 ]
               : []),
+            ...(contact.ready
+              ? [
+                  {
+                    title: 'Notify',
+                    render: (_: unknown, row: ProfitPayment) => (
+                      <QuickShareButton
+                        phone={contact.phone}
+                        recipientName={contact.name}
+                        message={transactionMessage(contact, 'Profit payment', row.amount, row.paymentDate)}
+                      />
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
       </Card>
@@ -217,6 +240,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
           <Form.Item name="paymentMethod" label="Payment method">
             <Select options={paymentMethodOptions} allowClear />
           </Form.Item>
+          <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
           <Form.Item name="receiptNo" label="Receipt no (auto-generated if blank)">
             <Input />
           </Form.Item>

@@ -26,6 +26,11 @@ import { apiDate, date, money } from '../../utils/format';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import PendingDocumentPicker from '../investor/PendingDocumentPicker';
 import TransactionImageLink from '../investor/TransactionImageLink';
+import TransactionAccountField from '../common/TransactionAccountField';
+import { useTransactionAccountField } from '../../utils/transactionAccountField';
+import QuickShareButton from '../common/QuickShareButton';
+import { usePartyContact } from '../common/usePartyContact';
+import { transactionMessage } from '../../utils/quickShare';
 
 /** Mirrors the investor Profit tab: accrued/received/outstanding cards plus the payment history. */
 export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
@@ -37,6 +42,9 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const addReceipt = useAddDealerReceipt(dealerId);
+  const accountField = useTransactionAccountField('Dealer', dealerId);
+  const contact = usePartyContact('Dealer', dealerId);
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const onFinish = async (values: Record<string, unknown>) => {
     try {
@@ -47,6 +55,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
         notes: values.notes as string | undefined,
         transactionImage,
       });
+      await accountField.commitIfChanged();
       message.success('Profit payment recorded.');
       form.resetFields();
       setTransactionImage(null);
@@ -149,6 +158,20 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
                 </Button>
               ),
             },
+            ...(contact.ready
+              ? [
+                  {
+                    title: 'Notify',
+                    render: (_: unknown, row: DealerProfitReceipt) => (
+                      <QuickShareButton
+                        phone={contact.phone}
+                        recipientName={contact.name}
+                        message={transactionMessage(contact, 'Profit payment', row.amount, row.receiptDate)}
+                      />
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
       </Card>
@@ -175,6 +198,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
           <Form.Item name="paymentMethod" label="Payment method">
             <Select options={paymentMethodOptions} allowClear />
           </Form.Item>
+          <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
           <Form.Item name="notes" label="Notes">
             <Input.TextArea rows={2} />
           </Form.Item>

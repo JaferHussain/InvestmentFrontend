@@ -27,14 +27,15 @@ interface NavItem {
 const NAV: NavItem[] = [
   { key: '/dashboard', icon: <DashboardOutlined />, label: 'Investment Dashboard', roles: ['Admin', 'Accountant', 'Viewer'] },
   { key: '/investors', icon: <TeamOutlined />, label: 'Investors', roles: ['Admin', 'Accountant', 'Viewer'] },
+  // Split the same way the inbound side is: a KPI dashboard and a searchable list, sitting right
+  // next to their inbound counterparts. Access stays Admin-only, matching the API.
+  { key: '/my-investments', icon: <RiseOutlined />, label: 'My Investment Dashboard', roles: ['Admin'] },
+  { key: '/dealers', icon: <TeamOutlined />, label: 'Dealers', roles: ['Admin'] },
   { key: '/portal', icon: <WalletOutlined />, label: 'My Portfolio', roles: ['Investor'] },
   { key: '/reports', icon: <FileTextOutlined />, label: 'Reports', roles: ['Admin', 'Accountant', 'Viewer'] },
   { key: '/calculator', icon: <CalculatorOutlined />, label: 'Calculator', roles: ['Admin', 'Accountant', 'Viewer', 'Investor'] },
   { key: '/users', icon: <UserOutlined />, label: 'Users', roles: ['Admin'] },
   { key: '/audit-log', icon: <AuditOutlined />, label: 'Audit Log', roles: ['Admin'] },
-  // Last on purpose: the admin's own placements are a side ledger, not part of the day-to-day
-  // investor workflow above.
-  { key: '/my-investments', icon: <RiseOutlined />, label: 'My Investment Dashboard', roles: ['Admin'] },
   { key: '/dealer-portal', icon: <WalletOutlined />, label: 'My Investments', roles: ['Dealer'] },
 ];
 

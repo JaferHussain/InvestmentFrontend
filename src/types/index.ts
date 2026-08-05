@@ -32,6 +32,8 @@ export interface InvestorListItem {
   mobile: string | null;
   cnic: string | null;
   status: 'Active' | 'Inactive';
+  /** Fixed accounts report agreed-return figures here instead of accrued ones. */
+  dealType: DealType;
   totalCapital: number;
   outstandingProfit: number;
   createdAt: string;
@@ -46,6 +48,7 @@ export type DocumentType =
   | 'photo'
   | 'cnic-image'
   | 'agreement-video'
+  | 'agreement-image'
   | 'transaction-image'
   | 'profit-payment-image'
   | 'withdrawal-image';
@@ -54,6 +57,7 @@ export interface InvestorDocuments {
   hasPhoto: boolean;
   hasCnicImage: boolean;
   hasAgreementVideo: boolean;
+  hasAgreementImage: boolean;
   updatedAt: string | null;
 }
 
@@ -68,6 +72,8 @@ export interface Investor {
   paymentMethod: string | null;
   bankAccount: string | null;
   status: 'Active' | 'Inactive';
+  dealType: DealType;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
   username: string | null;
@@ -236,6 +242,20 @@ export interface Dashboard {
   totalCapitalPlusLiabilities: number;
   monthlyPaidProfit: MonthlyProfitPoint[];
   recentTransactions: RecentTransaction[];
+  monthlyCapitalFlow: MonthlyCapitalFlow[];
+  /** Fixed-return accounts, reported separately — they never accrue. */
+  fixedInvestors: FixedBookSummary;
+  fixedDealers: FixedBookSummary;
+}
+
+/** Fixed-return totals across one side of the book. */
+export interface FixedBookSummary {
+  accounts: number;
+  totalInvested: number;
+  totalReturnAgreed: number;
+  totalWithdrawn: number;
+  totalRemaining: number;
+  overdueCount: number;
 }
 
 export interface CalculatorResult {
@@ -329,6 +349,7 @@ export interface DealerDocuments {
   hasPhoto: boolean;
   hasCnicImage: boolean;
   hasAgreementVideo: boolean;
+  hasAgreementImage: boolean;
   updatedAt: string | null;
 }
 
@@ -343,6 +364,8 @@ export interface Dealer {
   paymentMethod: string | null;
   accountNumber: string | null;
   status: 'Active' | 'Inactive';
+  dealType: DealType;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
   username: string | null;
@@ -368,6 +391,8 @@ export interface DealerListItem {
   fullName: string;
   mobile: string | null;
   status: 'Active' | 'Inactive';
+  /** Fixed accounts report agreed-return figures here instead of accrued ones. */
+  dealType: DealType;
   currentPrincipal: number;
   outstandingProfit: number;
   nextExpectedReturn: string | null;
@@ -479,4 +504,82 @@ export interface DealerAccountDashboard {
   monthlyReceivedProfit: MonthlyProfitPoint[];
   monthlyCapitalFlow: MonthlyCapitalFlow[];
   recentTransactions: DealerLedgerEntry[];
+}
+
+// ---------- Fixed-return investments ----------
+
+/**
+ * How an account's return is worked out, chosen when the account is created.
+ * PercentageBased accrues daily from a monthly rate; FixedReturn is a stated total agreed up
+ * front and drawn down by withdrawals.
+ */
+export type DealType = 'PercentageBased' | 'FixedReturn';
+
+export type PartyType = 'Investor' | 'Dealer';
+
+export interface FixedInvestment {
+  id: number;
+  partyType: PartyType;
+  partyId: number;
+  /** Capital handed over. */
+  amount: number;
+  /** The whole agreed sum coming back, capital included. */
+  returnAmount: number;
+  /** Derived server-side: returnAmount − amount. */
+  profitAmount: number;
+  withdrawnAmount: number;
+  remainingAmount: number;
+  investDate: string;
+  dueDate: string;
+  paymentMethod: string | null;
+  notes: string | null;
+  isActive: boolean;
+  hasTransactionImage: boolean;
+  createdAt: string;
+  /** Whole days until due; negative once past it. */
+  daysRemaining: number;
+  isOverdue: boolean;
+}
+
+export interface FixedWithdrawal {
+  id: number;
+  fixedInvestmentId: number;
+  amount: number;
+  withdrawDate: string;
+  remainingAfter: number;
+  paymentMethod: string | null;
+  notes: string | null;
+  hasTransactionImage: boolean;
+  createdAt: string;
+}
+
+/** One movement on the fixed-return ledger, with the account balance after it. */
+export interface FixedLedgerEntry {
+  date: string;
+  type: 'Investment' | 'Withdrawal';
+  description: string;
+  /** Id of the underlying investment or withdrawal row. */
+  refId: number;
+  invested: number;
+  returnAgreed: number;
+  withdrawn: number;
+  /** Total still to come back across the whole account, after this movement. */
+  remainingAfter: number;
+}
+
+/** Account-level totals plus every fixed investment and withdrawal. */
+export interface FixedAccount {
+  partyType: PartyType;
+  partyId: number;
+  totalInvested: number;
+  totalReturnAgreed: number;
+  totalProfit: number;
+  totalWithdrawn: number;
+  totalRemaining: number;
+  nextDueDate: string | null;
+  hasOverdue: boolean;
+  investments: FixedInvestment[];
+  withdrawals: FixedWithdrawal[];
+  /** Both movement kinds interleaved in date order, with a running balance. */
+  ledger: FixedLedgerEntry[];
 }

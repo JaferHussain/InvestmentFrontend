@@ -41,9 +41,11 @@ import { useAuth } from '../../context/AuthContext';
 import { date, dateTime } from '../../utils/format';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import DocumentCard from '../common/DocumentCard';
+import PasswordConfirmModal from '../common/PasswordConfirmModal';
 import PersonAvatar from '../common/PersonAvatar';
+import { usePasswordConfirm } from '../../utils/confirmWithPassword';
 
-const MOBILE_PATTERN = /^03\d{2}-\d{7}$/;
+const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
 
 /** One labelled value with an icon — the building block of the detail cards. */
 function Field({ icon, label, value }: { icon: ReactNode; label: string; value?: string | null }) {
@@ -80,8 +82,10 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
   const { canWrite, hasRole } = useAuth();
   const [editing, setEditing] = useState(false);
   const [form] = Form.useForm();
+  const editPaymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
   const update = useUpdateInvestor(investorId);
   const resetPassword = useResetInvestorPassword(investorId);
+  const passwordConfirm = usePasswordConfirm();
   const isAdmin = hasRole('Admin');
 
   if (isLoading || !data) return <Skeleton active avatar paragraph={{ rows: 8 }} />;
@@ -90,6 +94,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
   const isActive = data.status === 'Active';
 
   const onFinish = async (values: Record<string, unknown>) => {
+    if (!(await passwordConfirm.confirm('save these changes'))) return;
     try {
       await update.mutateAsync(values);
       message.success('Investor updated.');
@@ -184,7 +189,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
               <div style={{ marginTop: 8 }}>
                 <DocumentBadge ok={docs.hasPhoto} label="Photo" />
                 <DocumentBadge ok={docs.hasCnicImage} label="CNIC" />
-                <DocumentBadge ok={docs.hasAgreementVideo} label="Agreement" />
+                <DocumentBadge ok={docs.hasAgreementVideo || docs.hasAgreementImage} label="Agreement" />
               </div>
             </Space>
           </Col>
@@ -223,6 +228,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
             <Field icon={<PhoneOutlined />} label="Mobile" value={data.mobile} />
             <Field icon={<IdcardOutlined />} label="CNIC" value={data.cnic} />
             <Field icon={<EnvironmentOutlined />} label="Address" value={data.address} />
+            <Field icon={<FileImageOutlined />} label="Notes" value={data.notes} />
           </Card>
         </Col>
 
@@ -301,6 +307,13 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
                   fetchUrl={() => fetchDocumentObjectUrl(investorId, 'agreement-video')}
                 />
               </Col>
+              <Col xs={24} sm={12} lg={7} xl={6}>
+                <DocumentCard
+                  label="Agreement image"
+                  exists={docs.hasAgreementImage}
+                  fetchUrl={() => fetchDocumentObjectUrl(investorId, 'agreement-image')}
+                />
+              </Col>
             </Row>
           </Card>
         </Col>
@@ -325,9 +338,9 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
           <Form.Item
             name="mobile"
             label="Mobile"
-            rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Format: 03XX-XXXXXXX' }]}
+            rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}
           >
-            <Input placeholder="0300-1234567" />
+            <Input placeholder="03001234567" />
           </Form.Item>
           {/* CNIC identifies the investor and is fixed once the account is opened. */}
           <Form.Item name="cnic" label="CNIC" help="CNIC cannot be changed after the account is created.">
@@ -339,11 +352,17 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
           <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
             <Select placeholder="Select a method" options={paymentMethodOptions} />
           </Form.Item>
-          <Form.Item name="bankAccount" label="Account / wallet number" rules={[{ required: true }]}>
-            <Input placeholder="Account title, IBAN or wallet number" />
+          {editPaymentMethod !== 'Cash' && (
+            <Form.Item name="bankAccount" label="Account / wallet number" rules={[{ required: true }]}>
+              <Input placeholder="Account title, IBAN or wallet number" />
+            </Form.Item>
+          )}
+          <Form.Item name="notes" label="Notes">
+            <Input.TextArea rows={2} placeholder="Optional notes about this account" />
           </Form.Item>
         </Form>
       </Modal>
+      <PasswordConfirmModal state={passwordConfirm.state} />
     </>
   );
 }

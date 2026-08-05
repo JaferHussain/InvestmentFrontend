@@ -45,10 +45,12 @@ import type { DocumentType } from '../../types';
 import { date, dateTime } from '../../utils/format';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import DocumentCard from '../common/DocumentCard';
+import PasswordConfirmModal from '../common/PasswordConfirmModal';
 import PersonAvatar from '../common/PersonAvatar';
 import { validateDocument } from '../investor/documentRules';
+import { usePasswordConfirm } from '../../utils/confirmWithPassword';
 
-const MOBILE_PATTERN = /^03\d{2}-\d{7}$/;
+const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
 
 /** One labelled value with an icon — the building block of the detail cards. */
 function Field({ icon, label, value }: { icon: ReactNode; label: string; value?: string | null }) {
@@ -94,9 +96,11 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
   const isAdmin = hasRole('Admin');
   const [editing, setEditing] = useState(false);
   const [form] = Form.useForm();
+  const editPaymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
   const update = useUpdateDealer(dealerId);
   const resetPassword = useResetDealerPassword(dealerId);
   const upload = useUploadDealerDocument(dealerId);
+  const passwordConfirm = usePasswordConfirm();
 
   if (isLoading || !data) return <Skeleton active avatar paragraph={{ rows: 8 }} />;
 
@@ -104,6 +108,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
   const isActive = data.status === 'Active';
 
   const onFinish = async (values: Record<string, unknown>) => {
+    if (!(await passwordConfirm.confirm('save these changes'))) return;
     try {
       await update.mutateAsync(values);
       message.success('Dealer updated.');
@@ -234,7 +239,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
               <div style={{ marginTop: 8 }}>
                 <DocumentBadge ok={docs.hasPhoto} label="Photo" />
                 <DocumentBadge ok={docs.hasCnicImage} label="CNIC" />
-                <DocumentBadge ok={docs.hasAgreementVideo} label="Agreement" />
+                <DocumentBadge ok={docs.hasAgreementVideo || docs.hasAgreementImage} label="Agreement" />
               </div>
             </Space>
           </Col>
@@ -273,6 +278,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
             <Field icon={<PhoneOutlined />} label="Mobile" value={data.mobile} />
             <Field icon={<IdcardOutlined />} label="CNIC" value={data.cnic} />
             <Field icon={<EnvironmentOutlined />} label="Address" value={data.address} />
+            <Field icon={<FileImageOutlined />} label="Notes" value={data.notes} />
           </Card>
         </Col>
 
@@ -350,6 +356,14 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
                 />
                 {uploader('agreement-video', 'Upload video', docs.hasAgreementVideo)}
               </Col>
+              <Col xs={24} sm={12} lg={7} xl={6}>
+                <DocumentCard
+                  label="Agreement image"
+                  exists={docs.hasAgreementImage}
+                  fetchUrl={() => fetchDealerDocumentUrl(dealerId, 'agreement-image')}
+                />
+                {uploader('agreement-image', 'Upload image', docs.hasAgreementImage)}
+              </Col>
             </Row>
 
             {uploader('photo', 'Upload profile photo', docs.hasPhoto)}
@@ -373,8 +387,8 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
           <Form.Item name="fatherName" label="Father's name">
             <Input />
           </Form.Item>
-          <Form.Item name="mobile" label="Mobile" rules={[{ pattern: MOBILE_PATTERN, message: 'Format: 03XX-XXXXXXX' }]}>
-            <Input placeholder="0300-1234567" />
+          <Form.Item name="mobile" label="Mobile" rules={[{ pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}>
+            <Input placeholder="03001234567" />
           </Form.Item>
           {/* CNIC identifies the dealer and is fixed once the record is opened, same as investors. */}
           <Form.Item name="cnic" label="CNIC" help="CNIC cannot be changed after the dealer is created.">
@@ -386,11 +400,17 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
           <Form.Item name="paymentMethod" label="Payment method">
             <Select placeholder="Select a method" allowClear options={paymentMethodOptions} />
           </Form.Item>
-          <Form.Item name="accountNumber" label="Account / wallet number">
-            <Input placeholder="Account title, IBAN or wallet number" />
+          {editPaymentMethod !== 'Cash' && (
+            <Form.Item name="accountNumber" label="Account / wallet number">
+              <Input placeholder="Account title, IBAN or wallet number" />
+            </Form.Item>
+          )}
+          <Form.Item name="notes" label="Notes">
+            <Input.TextArea rows={2} placeholder="Optional notes about this account" />
           </Form.Item>
         </Form>
       </Modal>
+      <PasswordConfirmModal state={passwordConfirm.state} />
     </>
   );
 }

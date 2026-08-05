@@ -1,5 +1,5 @@
 import { Alert, Card, Col, Row, Skeleton, Statistic, Table, Tag, Typography } from 'antd';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useDashboard } from '../api/hooks';
 import { errorMessage } from '../api/client';
 import { date, money } from '../utils/format';
@@ -26,6 +26,14 @@ export default function DashboardPage() {
     { title: 'Capital + liabilities', value: money(data.totalCapitalPlusLiabilities), prefix: 'PKR' },
   ];
 
+  // Fixed-return money sits in its own section: it is an agreed total being drawn down, not a
+  // balance that accrues, so it must not be folded into the KPIs above.
+  const fixedBooks = [
+    { title: 'Fixed-return — investors (money in)', summary: data.fixedInvestors, settledLabel: 'Paid out' },
+    { title: 'Fixed-return — dealers (money out)', summary: data.fixedDealers, settledLabel: 'Received back' },
+  ];
+  const hasFixed = fixedBooks.some((b) => b.summary.accounts > 0);
+
   return (
     <>
       <Typography.Title level={3}>Investment Dashboard</Typography.Title>
@@ -46,6 +54,57 @@ export default function DashboardPage() {
         ))}
       </Row>
 
+      {hasFixed && (
+        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+          {fixedBooks.map((book) => (
+            <Col key={book.title} xs={24} lg={12}>
+              <Card
+                size="small"
+                title={book.title}
+                extra={
+                  book.summary.overdueCount > 0 ? (
+                    <Tag color="red">{book.summary.overdueCount} overdue</Tag>
+                  ) : (
+                    <Tag>{book.summary.accounts} account{book.summary.accounts === 1 ? '' : 's'}</Tag>
+                  )
+                }
+              >
+                <Row gutter={[8, 12]}>
+                  <Col xs={12} md={6}>
+                    <Statistic
+                      title="Invested"
+                      value={money(book.summary.totalInvested)}
+                      valueStyle={{ fontSize: 16 }}
+                    />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Statistic
+                      title="Return agreed"
+                      value={money(book.summary.totalReturnAgreed)}
+                      valueStyle={{ fontSize: 16 }}
+                    />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Statistic
+                      title={book.settledLabel}
+                      value={money(book.summary.totalWithdrawn)}
+                      valueStyle={{ fontSize: 16 }}
+                    />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Statistic
+                      title="Remaining"
+                      value={money(book.summary.totalRemaining)}
+                      valueStyle={{ fontSize: 16, color: book.summary.totalRemaining > 0 ? '#cf1322' : '#3f8600' }}
+                    />
+                  </Col>
+                </Row>
+              </Card>
+            </Col>
+          ))}
+        </Row>
+      )}
+
       <Card title="Profit paid — last 12 months" style={{ marginTop: 16 }}>
         <div style={{ width: '100%', height: 280 }}>
           <ResponsiveContainer>
@@ -55,6 +114,22 @@ export default function DashboardPage() {
               <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
               <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
               <Bar dataKey="amount" fill="#1677ff" radius={[4, 4, 0, 0]} name="Profit paid" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
+      <Card title="Capital paid in vs taken back — last 12 months" style={{ marginTop: 16 }}>
+        <div style={{ width: '100%', height: 280 }}>
+          <ResponsiveContainer>
+            <BarChart data={data.monthlyCapitalFlow} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" tickLine={false} />
+              <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
+              <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
+              <Legend />
+              <Bar dataKey="given" fill="#1677ff" radius={[4, 4, 0, 0]} name="Capital paid in" />
+              <Bar dataKey="received" fill="#fa8c16" radius={[4, 4, 0, 0]} name="Capital taken back" />
             </BarChart>
           </ResponsiveContainer>
         </div>

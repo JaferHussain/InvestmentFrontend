@@ -7,6 +7,7 @@ import { homePathForRole } from './utils/homePath';
 import AuditLogPage from './pages/AuditLogPage';
 import CalculatorPage from './pages/CalculatorPage';
 import DashboardPage from './pages/DashboardPage';
+import DealerDashboardPage from './pages/DealerDashboardPage';
 import DealerDetailPage from './pages/DealerDetailPage';
 import DealerPortalPage from './pages/DealerPortalPage';
 import DealersPage from './pages/DealersPage';
@@ -68,9 +69,18 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {/* The admin's own outbound placements — Admin-only, matching the API. */}
+        {/* The admin's own outbound placements — Admin-only, matching the API. Split into a KPI
+            dashboard and a list, the same way the inbound side splits into Dashboard + Investors. */}
         <Route
           path="/my-investments"
+          element={
+            <ProtectedRoute roles={['Admin']}>
+              <DealerDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dealers"
           element={
             <ProtectedRoute roles={['Admin']}>
               <DealersPage />
@@ -78,7 +88,7 @@ export default function App() {
           }
         />
         <Route
-          path="/my-investments/:id"
+          path="/dealers/:id"
           element={
             <ProtectedRoute roles={['Admin']}>
               <DealerDetailPage />
