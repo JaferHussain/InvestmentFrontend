@@ -60,7 +60,7 @@ export default function LedgerTab({ investorId }: { investorId: number }) {
               title="Total liability"
               value={money(data.totalLiability)}
               prefix="PKR"
-              valueStyle={{ color: '#1677ff' }}
+              valueStyle={{ color: '#FE9F43' }}
             />
           </Card>
         </Col>

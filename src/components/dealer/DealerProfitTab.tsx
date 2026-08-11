@@ -112,7 +112,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
                 title="Outstanding"
                 value={money(ledger.outstandingProfit)}
                 prefix="PKR"
-                valueStyle={{ color: ledger.outstandingProfit > 0 ? '#cf1322' : '#3f8600' }}
+                valueStyle={{ color: ledger.outstandingProfit > 0 ? '#FF0000' : '#3EB780' }}
               />
             </Card>
           </Col>

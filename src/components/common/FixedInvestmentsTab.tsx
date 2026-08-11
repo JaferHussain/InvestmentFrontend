@@ -136,7 +136,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
               title="Total return agreed"
               value={money(account.totalReturnAgreed)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#1677ff' }}
+              valueStyle={{ fontSize: 20, color: '#FE9F43' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Profit {money(account.totalProfit)}
@@ -154,7 +154,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
               title="Remaining to return"
               value={money(account.totalRemaining)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: account.totalRemaining > 0 ? '#cf1322' : '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: account.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {account.nextDueDate ? `Next due ${date(account.nextDueDate)}` : 'Nothing outstanding'}

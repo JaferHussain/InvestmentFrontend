@@ -56,7 +56,7 @@ export default function DealerLedgerTab({ dealerId }: { dealerId: number }) {
               title="Total due to me"
               value={money(data.totalDue)}
               prefix="PKR"
-              valueStyle={{ color: '#1677ff' }}
+              valueStyle={{ color: '#FE9F43' }}
             />
           </Card>
         </Col>

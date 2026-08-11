@@ -18,7 +18,7 @@ import { transactionMessage } from '../../utils/quickShare';
 
 /** Countdown tag for one tranche's expected return date — same red/orange/blue scheme used elsewhere. */
 function DueTag({ days, overdue }: { days: number | null; overdue: boolean }) {
-  if (days === null) return <span style={{ color: '#bfbfbf' }}>—</span>;
+  if (days === null) return <span style={{ color: '#B8BCC9' }}>—</span>;
   if (overdue) return <Tag color="red">{Math.abs(days)} days overdue</Tag>;
   return <Tag color={days <= 7 ? 'orange' : days <= 30 ? 'gold' : 'blue'}>{days} days left</Tag>;
 }

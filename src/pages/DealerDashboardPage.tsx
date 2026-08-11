@@ -52,7 +52,7 @@ export default function DealerDashboardPage() {
               <XAxis dataKey="label" tickLine={false} />
               <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
               <ChartTooltip formatter={(v: number) => `PKR ${money(v)}`} />
-              <Bar dataKey="amount" fill="#1677ff" radius={[4, 4, 0, 0]} name="Profit received" />
+              <Bar dataKey="amount" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Profit received" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -67,8 +67,8 @@ export default function DealerDashboardPage() {
               <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
               <ChartTooltip formatter={(v: number) => `PKR ${money(v)}`} />
               <Legend />
-              <Bar dataKey="given" fill="#cf1322" radius={[4, 4, 0, 0]} name="Capital given" />
-              <Bar dataKey="received" fill="#3f8600" radius={[4, 4, 0, 0]} name="Capital received" />
+              <Bar dataKey="given" fill="#FF0000" radius={[4, 4, 0, 0]} name="Capital given" />
+              <Bar dataKey="received" fill="#3EB780" radius={[4, 4, 0, 0]} name="Capital received" />
             </BarChart>
           </ResponsiveContainer>
         </div>

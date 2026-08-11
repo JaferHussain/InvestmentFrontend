@@ -64,7 +64,7 @@ export default function FixedLedgerTab({ partyType, partyId }: Props) {
               title="Remaining to return"
               value={money(account.totalRemaining)}
               prefix="PKR"
-              valueStyle={{ color: account.totalRemaining > 0 ? '#cf1322' : '#3f8600' }}
+              valueStyle={{ color: account.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
             />
           </Card>
         </Col>

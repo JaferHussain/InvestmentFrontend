@@ -38,7 +38,7 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
               title="Current capital"
               value={money(data.currentPrincipal)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#1677ff' }}
+              valueStyle={{ fontSize: 20, color: '#FE9F43' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Invested {money(data.totalGiven)} · returned {money(data.totalReturned)}
@@ -52,7 +52,7 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
               title="Profit outstanding"
               value={money(data.outstandingProfit)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: data.outstandingProfit > 0 ? '#cf1322' : '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: data.outstandingProfit > 0 ? '#FF0000' : '#3EB780' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Earned but not yet paid
@@ -77,7 +77,7 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
               title="Profit received"
               value={money(data.totalReceivedProfit)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: '#3EB780' }}
             />
           </Card>
         </Col>
@@ -91,7 +91,7 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
               <XAxis dataKey="label" tickLine={false} fontSize={12} />
               <YAxis tickFormatter={(v: number) => money(v)} width={80} tickLine={false} fontSize={12} />
               <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
-              <Bar dataKey="amount" fill="#52c41a" radius={[4, 4, 0, 0]} name="Profit received" />
+              <Bar dataKey="amount" fill="#3EB780" radius={[4, 4, 0, 0]} name="Profit received" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -106,8 +106,8 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
               <YAxis tickFormatter={(v: number) => money(v)} width={80} tickLine={false} fontSize={12} />
               <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
               <Legend />
-              <Bar dataKey="given" fill="#1677ff" radius={[4, 4, 0, 0]} name="Capital given" />
-              <Bar dataKey="received" fill="#fa8c16" radius={[4, 4, 0, 0]} name="Capital received" />
+              <Bar dataKey="given" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Capital given" />
+              <Bar dataKey="received" fill="#092C4C" radius={[4, 4, 0, 0]} name="Capital received" />
             </BarChart>
           </ResponsiveContainer>
         </div>

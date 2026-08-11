@@ -71,15 +71,15 @@ export default function DocumentCard({ label, exists, fetchUrl, isVideo = false 
   return (
     <div
       style={{
-        border: '1px solid #f0f0f0',
+        border: '1px solid #E6EAED',
         borderRadius: 8,
         padding: 10,
-        background: '#fafafa',
+        background: '#F9FAFB',
         height: '100%',
       }}
     >
       <Space size={6} style={{ marginBottom: 6 }}>
-        <span style={{ color: exists ? '#1677ff' : '#bfbfbf', fontSize: 13 }}>
+        <span style={{ color: exists ? '#FE9F43' : '#B8BCC9', fontSize: 13 }}>
           {isVideo ? <VideoCameraOutlined /> : <FileImageOutlined />}
         </span>
         <Typography.Text strong style={{ fontSize: 13 }}>
@@ -100,7 +100,7 @@ export default function DocumentCard({ label, exists, fetchUrl, isVideo = false 
       >
         {!exists ? (
           <Space direction="vertical" align="center" size={2}>
-            <StopOutlined style={{ fontSize: 20, color: '#d9d9d9' }} />
+            <StopOutlined style={{ fontSize: 20, color: '#B8BCC9' }} />
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
               Not provided at account opening
             </Typography.Text>

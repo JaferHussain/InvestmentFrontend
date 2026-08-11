@@ -34,7 +34,7 @@ export default function PendingDocumentPicker({ type, label, hint, file, onChang
       <div style={{ marginTop: 4 }}>
         {file ? (
           <Space>
-            <CheckCircleFilled style={{ color: '#52c41a' }} />
+            <CheckCircleFilled style={{ color: '#3EB780' }} />
             <Typography.Text ellipsis style={{ maxWidth: 200 }}>
               {file.name}
             </Typography.Text>

@@ -85,7 +85,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
               title={`${possessive} total invested`}
               value={money(data.totalInvested)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#1677ff' }}
+              valueStyle={{ fontSize: 20, color: '#FE9F43' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {activeCount} open investment{activeCount === 1 ? '' : 's'} of {data.investments.length}
@@ -113,7 +113,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
               title="Received so far"
               value={money(data.totalWithdrawn)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: '#3EB780' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {data.withdrawals.length} withdrawal{data.withdrawals.length === 1 ? '' : 's'}
@@ -127,7 +127,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
               title="Remaining to receive"
               value={money(data.totalRemaining)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: data.totalRemaining > 0 ? '#cf1322' : '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: data.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {data.nextDueDate ? `Next due ${date(data.nextDueDate)}` : 'Nothing outstanding'}
@@ -160,7 +160,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
 
             <div style={{ marginTop: 16 }}>
               <Typography.Text style={{ fontSize: 12 }}>Received out of the agreed return</Typography.Text>
-              <Progress percent={receivedShare} strokeColor="#52c41a" format={(p) => `${p}%`} />
+              <Progress percent={receivedShare} strokeColor="#3EB780" format={(p) => `${p}%`} />
             </div>
           </Card>
         </Col>
@@ -175,8 +175,8 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
                   <YAxis tickFormatter={(v: number) => money(v)} width={80} tickLine={false} fontSize={12} />
                   <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
                   <Legend />
-                  <Bar dataKey="given" fill="#1677ff" radius={[4, 4, 0, 0]} name="Invested" />
-                  <Bar dataKey="received" fill="#fa8c16" radius={[4, 4, 0, 0]} name="Withdrawn" />
+                  <Bar dataKey="given" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Invested" />
+                  <Bar dataKey="received" fill="#092C4C" radius={[4, 4, 0, 0]} name="Withdrawn" />
                 </BarChart>
               </ResponsiveContainer>
             </div>

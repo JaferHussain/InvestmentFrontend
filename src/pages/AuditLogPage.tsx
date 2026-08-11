@@ -83,7 +83,7 @@ export default function AuditLogPage() {
 }
 
 const preStyle: React.CSSProperties = {
-  background: '#fafafa',
+  background: '#F9FAFB',
   padding: 8,
   borderRadius: 4,
   maxHeight: 200,

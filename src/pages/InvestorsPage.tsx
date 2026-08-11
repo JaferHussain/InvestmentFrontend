@@ -151,7 +151,7 @@ export default function InvestorsPage() {
               dataIndex: 'outstandingProfit',
               align: 'right',
               render: (value: number) => (
-                <span style={{ color: value > 0 ? '#cf1322' : undefined }}>{money(value)}</span>
+                <span style={{ color: value > 0 ? '#FF0000' : undefined }}>{money(value)}</span>
               ),
             },
             {
@@ -302,7 +302,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
             <p>
               Temporary password: <strong>{result.generatedPassword}</strong>
             </p>
-            <p style={{ color: '#cf1322' }}>Save this password now — it will not be shown again.</p>
+            <p style={{ color: '#FF0000' }}>Save this password now — it will not be shown again.</p>
             <WhatsAppNotice sent={result.whatsAppSent} status={result.whatsAppStatus} />
           </div>
         ),

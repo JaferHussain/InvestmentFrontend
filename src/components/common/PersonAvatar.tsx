@@ -59,7 +59,7 @@ export default function PersonAvatar({ hasPhoto, fullName, fetchUrl, size = 96 }
       src={src ?? undefined}
       icon={!src && !initials ? <UserOutlined /> : undefined}
       style={{
-        backgroundColor: src ? undefined : '#1677ff',
+        backgroundColor: src ? undefined : '#FE9F43',
         fontSize: size / 2.8,
         flexShrink: 0,
         boxShadow: '0 2px 8px rgba(0,0,0,0.15)',

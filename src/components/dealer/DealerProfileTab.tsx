@@ -56,11 +56,11 @@ const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
 function Field({ icon, label, value }: { icon: ReactNode; label: string; value?: string | null }) {
   return (
     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 0' }}>
-      <span style={{ color: '#8c8c8c', fontSize: 16, marginTop: 2, flexShrink: 0 }}>{icon}</span>
+      <span style={{ color: '#646B72', fontSize: 16, marginTop: 2, flexShrink: 0 }}>{icon}</span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12, color: '#8c8c8c', lineHeight: 1.4 }}>{label}</div>
-        <div style={{ fontSize: 14, color: '#141414', wordBreak: 'break-word' }}>
-          {value?.trim() ? value : <span style={{ color: '#bfbfbf' }}>Not provided</span>}
+        <div style={{ fontSize: 12, color: '#646B72', lineHeight: 1.4 }}>{label}</div>
+        <div style={{ fontSize: 14, color: '#212B36', wordBreak: 'break-word' }}>
+          {value?.trim() ? value : <span style={{ color: '#B8BCC9' }}>Not provided</span>}
         </div>
       </div>
     </div>
@@ -138,7 +138,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
                 <p>
                   New password: <strong>{result.generatedPassword}</strong>
                 </p>
-                <p style={{ color: '#cf1322' }}>Save this password now — it will not be shown again.</p>
+                <p style={{ color: '#FF0000' }}>Save this password now — it will not be shown again.</p>
               </div>
             ),
           });
@@ -192,8 +192,8 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
       <Card
         style={{
           marginBottom: 16,
-          background: 'linear-gradient(135deg, #f0f5ff 0%, #e6fffb 100%)',
-          border: '1px solid #d6e4ff',
+          background: 'linear-gradient(135deg, #FFF6EE 0%, #FAFBFE 100%)',
+          border: '1px solid #E6EAED',
         }}
         styles={{ body: { padding: 20 } }}
       >
@@ -222,7 +222,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
                 {data.fatherName ? `s/o ${data.fatherName}` : 'Dealer'}
               </Typography.Text>
 
-              <Space size={16} wrap style={{ marginTop: 4, color: '#595959' }}>
+              <Space size={16} wrap style={{ marginTop: 4, color: '#646B72' }}>
                 <span>
                   <IdcardOutlined /> <strong>{data.dealerCode}</strong>
                 </span>
@@ -308,7 +308,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
             <Field icon={<CalendarOutlined />} label="Created" value={dateTime(data.createdAt)} />
             <Field icon={<CalendarOutlined />} label="Last updated" value={dateTime(data.updatedAt)} />
             {isAdmin && (
-              <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #f0f0f0' }}>
+              <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #E6EAED' }}>
                 <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', lineHeight: 1.5 }}>
                   Passwords are stored hashed and cannot be looked up. If the dealer has lost theirs, re-issue a new
                   one above.

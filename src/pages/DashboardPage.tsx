@@ -95,7 +95,7 @@ export default function DashboardPage() {
                     <Statistic
                       title="Remaining"
                       value={money(book.summary.totalRemaining)}
-                      valueStyle={{ fontSize: 16, color: book.summary.totalRemaining > 0 ? '#cf1322' : '#3f8600' }}
+                      valueStyle={{ fontSize: 16, color: book.summary.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
                     />
                   </Col>
                 </Row>
@@ -113,7 +113,7 @@ export default function DashboardPage() {
               <XAxis dataKey="label" tickLine={false} />
               <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
               <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
-              <Bar dataKey="amount" fill="#1677ff" radius={[4, 4, 0, 0]} name="Profit paid" />
+              <Bar dataKey="amount" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Profit paid" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -128,8 +128,8 @@ export default function DashboardPage() {
               <YAxis tickFormatter={(v: number) => money(v)} width={90} tickLine={false} />
               <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
               <Legend />
-              <Bar dataKey="given" fill="#1677ff" radius={[4, 4, 0, 0]} name="Capital paid in" />
-              <Bar dataKey="received" fill="#fa8c16" radius={[4, 4, 0, 0]} name="Capital taken back" />
+              <Bar dataKey="given" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Capital paid in" />
+              <Bar dataKey="received" fill="#092C4C" radius={[4, 4, 0, 0]} name="Capital taken back" />
             </BarChart>
           </ResponsiveContainer>
         </div>

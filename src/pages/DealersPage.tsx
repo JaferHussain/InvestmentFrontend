@@ -128,7 +128,7 @@ export default function DealersPage() {
               title: 'Outstanding profit',
               dataIndex: 'outstandingProfit',
               align: 'right',
-              render: (v: number) => <span style={{ color: v > 0 ? '#cf1322' : undefined }}>{money(v)}</span>,
+              render: (v: number) => <span style={{ color: v > 0 ? '#FF0000' : undefined }}>{money(v)}</span>,
             },
             {
               title: 'Next due date',
@@ -248,7 +248,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
             <p>
               Temporary password: <strong>{result.generatedPassword}</strong>
             </p>
-            <p style={{ color: '#cf1322' }}>Save this password now — it will not be shown again.</p>
+            <p style={{ color: '#FF0000' }}>Save this password now — it will not be shown again.</p>
           </div>
         ),
       });

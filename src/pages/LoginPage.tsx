@@ -28,17 +28,27 @@ export default function LoginPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: 'linear-gradient(135deg, #f0f5ff 0%, #e6fffb 100%)',
-        padding: 16,
-      }}
-    >
-      <Card style={{ width: '100%', maxWidth: 400 }}>
+    <div className="login-shell">
+      <Card style={{ width: '100%', maxWidth: 420, borderRadius: 8 }} styles={{ body: { padding: 32 } }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
+          <div
+            style={{
+              width: 52,
+              height: 52,
+              margin: '0 auto 16px',
+              borderRadius: 10,
+              background: '#FE9F43',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 700,
+              fontSize: 17,
+              boxShadow: '0px 4px 10px 0px rgba(254, 159, 67, 0.3)',
+            }}
+          >
+            IMS
+          </div>
           <Typography.Title level={3} style={{ marginBottom: 4 }}>
             Investment System
           </Typography.Title>

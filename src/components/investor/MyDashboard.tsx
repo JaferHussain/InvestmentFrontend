@@ -36,7 +36,7 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
               title="My current capital"
               value={money(data.currentPrincipal)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#1677ff' }}
+              valueStyle={{ fontSize: 20, color: '#FE9F43' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {data.activeTranches} active investment{data.activeTranches === 1 ? '' : 's'}
@@ -51,7 +51,7 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
               title="Profit outstanding"
               value={money(data.outstandingProfit)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: data.outstandingProfit > 0 ? '#cf1322' : '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: data.outstandingProfit > 0 ? '#FF0000' : '#3EB780' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Earned but not yet paid to me
@@ -65,7 +65,7 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
               title="Earning today"
               value={money(data.todayProfit)}
               prefix="PKR"
-              valueStyle={{ fontSize: 20, color: '#3f8600' }}
+              valueStyle={{ fontSize: 20, color: '#3EB780' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               This month so far: PKR {money(data.thisMonthAccruedProfit)}
@@ -119,7 +119,7 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
               <Typography.Text style={{ fontSize: 12 }}>Profit paid out of profit earned</Typography.Text>
               <Progress
                 percent={paidShare}
-                strokeColor="#52c41a"
+                strokeColor="#3EB780"
                 format={(p) => `${p}%`}
               />
             </div>
@@ -135,7 +135,7 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
                   <XAxis dataKey="label" tickLine={false} fontSize={12} />
                   <YAxis tickFormatter={(v: number) => money(v)} width={80} tickLine={false} fontSize={12} />
                   <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
-                  <Bar dataKey="amount" fill="#52c41a" radius={[4, 4, 0, 0]} name="Profit paid" />
+                  <Bar dataKey="amount" fill="#3EB780" radius={[4, 4, 0, 0]} name="Profit paid" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -152,8 +152,8 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
               <YAxis tickFormatter={(v: number) => money(v)} width={80} tickLine={false} fontSize={12} />
               <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
               <Legend />
-              <Bar dataKey="given" fill="#1677ff" radius={[4, 4, 0, 0]} name="Capital paid in" />
-              <Bar dataKey="received" fill="#fa8c16" radius={[4, 4, 0, 0]} name="Capital taken back" />
+              <Bar dataKey="given" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Capital paid in" />
+              <Bar dataKey="received" fill="#092C4C" radius={[4, 4, 0, 0]} name="Capital taken back" />
             </BarChart>
           </ResponsiveContainer>
         </div>

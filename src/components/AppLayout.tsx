@@ -13,6 +13,7 @@ import { Avatar, Dropdown, Grid, Layout, Menu, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { palette } from '../theme/salesTheme';
 import type { Role } from '../types';
 
 const { Header, Sider, Content } = Layout;
@@ -39,12 +40,13 @@ const NAV: NavItem[] = [
   { key: '/dealer-portal', icon: <WalletOutlined />, label: 'My Investments', roles: ['Dealer'] },
 ];
 
+/** Template theme colours, so role chips sit in the same palette as the rest of the UI. */
 const ROLE_COLOR: Record<Role, string> = {
-  Admin: 'red',
-  Accountant: 'blue',
+  Admin: palette.danger,
+  Accountant: palette.info,
   Viewer: 'default',
-  Investor: 'green',
-  Dealer: 'purple',
+  Investor: palette.success,
+  Dealer: palette.purple,
 };
 
 export default function AppLayout() {
@@ -70,26 +72,15 @@ export default function AppLayout() {
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
-        theme="dark"
+        theme="light"
+        width={240}
       >
-        <div
-          style={{
-            height: 56,
-            margin: 12,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 600,
-            fontSize: collapsed ? 14 : 16,
-            textAlign: 'center',
-            lineHeight: 1.2,
-          }}
-        >
-          {collapsed ? 'IMS' : 'Investment System'}
+        <div className="app-brand" style={{ fontSize: collapsed ? 13 : 16 }}>
+          <span className="app-brand-mark">IMS</span>
+          {!collapsed && <span>Investment System</span>}
         </div>
         <Menu
-          theme="dark"
+          theme="light"
           mode="inline"
           selectedKeys={selected}
           items={items.map(({ key, icon, label }) => ({ key, icon, label }))}
@@ -103,13 +94,12 @@ export default function AppLayout() {
       <Layout>
         <Header
           style={{
-            background: '#fff',
-            padding: '0 16px',
+            background: palette.white,
+            padding: '0 20px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',
             gap: 12,
-            borderBottom: '1px solid #f0f0f0',
           }}
         >
           {user && <Tag color={ROLE_COLOR[user.role]}>{user.role}</Tag>}
@@ -123,7 +113,7 @@ export default function AppLayout() {
             }}
           >
             <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Avatar size="small" icon={<UserOutlined />} />
+              <Avatar size="small" icon={<UserOutlined />} style={{ background: palette.primary }} />
               {!isMobile && <Typography.Text strong>{user?.fullName}</Typography.Text>}
             </span>
           </Dropdown>

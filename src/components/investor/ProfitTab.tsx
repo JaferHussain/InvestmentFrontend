@@ -122,7 +122,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
                 title="Outstanding"
                 value={money(profit.outstandingProfit)}
                 prefix="PKR"
-                valueStyle={{ color: profit.outstandingProfit > 0 ? '#cf1322' : '#3f8600' }}
+                valueStyle={{ color: profit.outstandingProfit > 0 ? '#FF0000' : '#3EB780' }}
               />
             </Card>
           </Col>
