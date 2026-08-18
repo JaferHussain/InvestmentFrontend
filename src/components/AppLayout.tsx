@@ -13,6 +13,7 @@ import { Avatar, Dropdown, Grid, Layout, Menu, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import BrandLogo from './common/BrandLogo';
 import { palette } from '../theme/salesTheme';
 import type { Role } from '../types';
 
@@ -75,9 +76,8 @@ export default function AppLayout() {
         theme="light"
         width={240}
       >
-        <div className="app-brand" style={{ fontSize: collapsed ? 13 : 16 }}>
-          <span className="app-brand-mark">IMS</span>
-          {!collapsed && <span>Investment System</span>}
+        <div className="app-brand">
+          <BrandLogo />
         </div>
         <Menu
           theme="light"

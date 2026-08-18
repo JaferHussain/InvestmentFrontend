@@ -67,19 +67,30 @@ h1, h2, h3, h4, h5, h6,
   box-shadow: 0 4px 24px rgba(231, 231, 231, 0.35);
 }
 
+/* The brand mark is square artwork, so the block grows to fit it rather than being clamped to the
+   header's 64px strip — at that height the logo's lettering is unreadable. */
 .app-brand {
-  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--border-color);
-  font-family: 'Poppins', sans-serif;
-  font-weight: 700;
-  color: var(--title-color);
-  letter-spacing: 0.2px;
-  white-space: nowrap;
-  overflow: hidden;
+  padding: 0;
+  background: #fff;
+}
+
+/* Sidebar logo size lives here so it can be tuned without touching the component.
+   Width is left to scale from the height — the artwork is a ~2:1 banner, so pinning both axes
+   would distort it. max-width keeps it inside the 240px rail at any height. */
+.app-brand .brand-logo {
+  height: 111px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Collapsed rail is 80px wide, so the banner drops to a height its width can survive. */
+.ant-layout-sider-collapsed .app-brand .brand-logo {
+  height: 34px;
 }
 
 .app-brand .app-brand-mark {

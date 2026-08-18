@@ -3,6 +3,7 @@ import { Alert, Button, Card, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
+import BrandLogo from '../components/common/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { homePathForRole } from '../utils/homePath';
 
@@ -31,27 +32,9 @@ export default function LoginPage() {
     <div className="login-shell">
       <Card style={{ width: '100%', maxWidth: 420, borderRadius: 8 }} styles={{ body: { padding: 32 } }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <div
-            style={{
-              width: 52,
-              height: 52,
-              margin: '0 auto 16px',
-              borderRadius: 10,
-              background: '#FE9F43',
-              color: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: 17,
-              boxShadow: '0px 4px 10px 0px rgba(254, 159, 67, 0.3)',
-            }}
-          >
-            IMS
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
+            <BrandLogo height={80} />
           </div>
-          <Typography.Title level={3} style={{ marginBottom: 4 }}>
-            Investment System
-          </Typography.Title>
           <Typography.Text type="secondary">رانا آصف علی — سرمایہ کاری</Typography.Text>
         </div>
 
