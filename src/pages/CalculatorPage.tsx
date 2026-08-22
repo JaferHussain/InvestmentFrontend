@@ -1,6 +1,7 @@
 import { Card, Col, Descriptions, Form, InputNumber, Row, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { money } from '../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const DAYS_PER_MONTH = 30;
 
@@ -9,6 +10,7 @@ const DAYS_PER_MONTH = 30;
  * Computed client-side so the result updates as you type; /api/calculator returns the same numbers.
  */
 export default function CalculatorPage() {
+  const { t } = useTranslation();
   const [principal, setPrincipal] = useState<number>(100000);
   const [rate, setRate] = useState<number>(2.3);
   const [days, setDays] = useState<number>(30);
@@ -42,7 +44,7 @@ export default function CalculatorPage() {
                 />
               </Form.Item>
               <Form.Item
-                label="Monthly profit rate (%)"
+                label={t('finance.monthlyProfitRate')}
                 help="Between 0.01 and 99.99"
                 validateStatus={rate >= 0.01 && rate <= 99.99 ? undefined : 'error'}
               >
@@ -55,7 +57,7 @@ export default function CalculatorPage() {
                   onChange={(v) => setRate(v ?? 0)}
                 />
               </Form.Item>
-              <Form.Item label="Days">
+              <Form.Item label={t('table.days')}>
                 <InputNumber min={0} style={{ width: '100%' }} value={days} onChange={(v) => setDays(v ?? 0)} />
               </Form.Item>
             </Form>

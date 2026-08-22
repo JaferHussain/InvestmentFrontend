@@ -4,6 +4,7 @@ import { useDashboard } from '../api/hooks';
 import { errorMessage } from '../api/client';
 import { date, money } from '../utils/format';
 import type { RecentTransaction } from '../types';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Investment: 'blue',
@@ -12,25 +13,26 @@ const TYPE_COLOR: Record<string, string> = {
 };
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const { data, isLoading, error } = useDashboard();
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
   if (isLoading || !data) return <Skeleton active paragraph={{ rows: 8 }} />;
 
   const kpis = [
-    { title: 'Total investors', value: data.totalInvestors, suffix: `/ ${data.activeInvestors} active` },
-    { title: 'Total capital', value: money(data.totalCapital), prefix: 'PKR' },
+    { title: t('dashboard.totalInvestors'), value: data.totalInvestors, suffix: `/ ${data.activeInvestors} active` },
+    { title: t('finance.totalInvestment'), value: money(data.totalCapital), prefix: 'PKR' },
     { title: "Today's due profit", value: money(data.todayDueProfit), prefix: 'PKR' },
-    { title: 'Paid this month', value: money(data.thisMonthPaidProfit), prefix: 'PKR' },
-    { title: 'Outstanding profit', value: money(data.outstandingProfit), prefix: 'PKR' },
-    { title: 'Capital + liabilities', value: money(data.totalCapitalPlusLiabilities), prefix: 'PKR' },
+    { title: t('dashboard.paidThisMonth'), value: money(data.thisMonthPaidProfit), prefix: 'PKR' },
+    { title: t('finance.totalProfit'), value: money(data.outstandingProfit), prefix: 'PKR' },
+    { title: t('dashboard.investmentPlusDebt'), value: money(data.totalCapitalPlusLiabilities), prefix: 'PKR' },
   ];
 
   // Fixed-return money sits in its own section: it is an agreed total being drawn down, not a
   // balance that accrues, so it must not be folded into the KPIs above.
   const fixedBooks = [
-    { title: 'Fixed-return — investors (money in)', summary: data.fixedInvestors, settledLabel: 'Paid out' },
-    { title: 'Fixed-return — dealers (money out)', summary: data.fixedDealers, settledLabel: 'Received back' },
+    { title: t('dashboard.fixedInvestorsIn'), summary: data.fixedInvestors, settledLabel: 'Paid out' },
+    { title: t('dashboard.fixedDealersOut'), summary: data.fixedDealers, settledLabel: 'Received back' },
   ];
   const hasFixed = fixedBooks.some((b) => b.summary.accounts > 0);
 
@@ -72,14 +74,14 @@ export default function DashboardPage() {
                 <Row gutter={[8, 12]}>
                   <Col xs={12} md={6}>
                     <Statistic
-                      title="Invested"
+                      title="Investment"
                       value={money(book.summary.totalInvested)}
                       valueStyle={{ fontSize: 16 }}
                     />
                   </Col>
                   <Col xs={12} md={6}>
                     <Statistic
-                      title="Return agreed"
+                      title="Return Agreed Amount"
                       value={money(book.summary.totalReturnAgreed)}
                       valueStyle={{ fontSize: 16 }}
                     />
@@ -93,7 +95,7 @@ export default function DashboardPage() {
                   </Col>
                   <Col xs={12} md={6}>
                     <Statistic
-                      title="Remaining"
+                      title={t('finance.remaining')}
                       value={money(book.summary.totalRemaining)}
                       valueStyle={{ fontSize: 16, color: book.summary.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
                     />
@@ -105,7 +107,7 @@ export default function DashboardPage() {
         </Row>
       )}
 
-      <Card title="Profit paid — last 12 months" style={{ marginTop: 16 }}>
+      <Card title={t('dashboard.profitPaid12')} style={{ marginTop: 16 }}>
         <div style={{ width: '100%', height: 280 }}>
           <ResponsiveContainer>
             <BarChart data={data.monthlyPaidProfit} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
@@ -119,7 +121,7 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      <Card title="Capital paid in vs taken back — last 12 months" style={{ marginTop: 16 }}>
+      <Card title={t('dashboard.capitalInOut12')} style={{ marginTop: 16 }}>
         <div style={{ width: '100%', height: 280 }}>
           <ResponsiveContainer>
             <BarChart data={data.monthlyCapitalFlow} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
@@ -135,7 +137,7 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      <Card title="Recent transactions" style={{ marginTop: 16 }}>
+      <Card title={t('party.recentTransactions')} style={{ marginTop: 16 }}>
         <Table<RecentTransaction>
           dataSource={data.recentTransactions}
           rowKey={(row, index) => `${row.investorCode}-${row.date}-${index}`}
@@ -143,15 +145,15 @@ export default function DashboardPage() {
           size="small"
           scroll={{ x: 'max-content' }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{value}</Tag>,
             },
-            { title: 'Code', dataIndex: 'investorCode' },
+            { title: t('table.code'), dataIndex: 'investorCode' },
             { title: 'Investor', dataIndex: 'investorName' },
-            { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
+            { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
           ]}
         />
       </Card>

@@ -93,7 +93,12 @@ export function errorMessage(error: unknown): string {
 
 /** Downloads a PDF/Excel response as a file, honouring the server's Content-Disposition name. */
 export async function downloadFile(url: string, fallbackName: string) {
-  const response = await api.get(url, { responseType: 'blob' });
+  // Receipts and reports render in whichever language the UI is showing, so a PDF opened from an
+  // Urdu screen comes back in Urdu. Read from localStorage rather than a hook: this is called from
+  // click handlers all over the app, not from inside a component.
+  const language = localStorage.getItem('ims.language')?.startsWith('ur') ? 'ur' : 'en';
+  const separator = url.includes('?') ? '&' : '?';
+  const response = await api.get(`${url}${separator}lang=${language}`, { responseType: 'blob' });
 
   const disposition = response.headers['content-disposition'] as string | undefined;
   const match = disposition?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);

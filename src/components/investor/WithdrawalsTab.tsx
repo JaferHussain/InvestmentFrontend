@@ -7,14 +7,21 @@ import { fetchWithdrawalImageUrl, useAddWithdrawal, useInvestments, useWithdrawa
 import { useAuth } from '../../context/AuthContext';
 import type { Withdrawal } from '../../types';
 import { apiDate, date, money } from '../../utils/format';
+import { maxAmountRule } from '../../utils/maxAmountRule';
 import { trancheOptionLabel, withdrawalShare } from '../../utils/withdrawalShare';
 import PendingDocumentPicker from './PendingDocumentPicker';
 import TransactionImageLink from './TransactionImageLink';
 import QuickShareButton from '../common/QuickShareButton';
 import { usePartyContact } from '../common/usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { paymentMethodOptions } from '../../utils/paymentMethods';
+import TransactionAccountField from '../common/TransactionAccountField';
+import { useTransactionAccountField } from '../../utils/transactionAccountField';
+import { useTranslation } from 'react-i18next';
+import AutoText from '../common/AutoText';
 
 export default function WithdrawalsTab({ investorId }: { investorId: number }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useWithdrawals(investorId);
   const contact = usePartyContact('Investor', investorId);
   const { data: investments } = useInvestments(investorId);
@@ -25,14 +32,17 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const addWithdrawal = useAddWithdrawal(investorId);
+  const accountField = useTransactionAccountField('Investor', investorId);
 
   // Watched so the share-of-investment line can update as the amount is typed.
   const selectedInvestmentId = Form.useWatch('investmentId', form) as number | undefined;
   const enteredAmount = Form.useWatch('amount', form) as number | undefined;
+  // Watched so the account/wallet field can disappear the moment Cash is chosen.
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const openInvestments = (investments ?? []).filter((i) => i.remainingAmount > 0);
 
-  // Total capital still invested across every tranche — the denominator throughout.
+  // Total investment still invested across every tranche — the denominator throughout.
   const totalRemaining = (investments ?? []).reduce((sum, i) => sum + i.remainingAmount, 0);
 
   // Only tranches with principal left can be drawn against. Each option shows its own profit rate,
@@ -55,8 +65,11 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
         amount: values.amount as number,
         withdrawalDate: apiDate(values.withdrawalDate as dayjs.Dayjs)!,
         reason: values.reason as string | undefined,
+        paymentMethod: values.paymentMethod as string | undefined,
         transactionImage,
       });
+      // Persists an edited account/wallet number onto the profile, matching the profit tab.
+      await accountField.commitIfChanged();
       message.success('Withdrawal recorded.');
       form.resetFields();
       setTransactionImage(null);
@@ -77,7 +90,7 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
             onClick={() => setOpen(true)}
             disabled={options.length === 0}
           >
-            Withdraw principal
+            Withdraw from total investment
           </Button>
         </Space>
       )}
@@ -89,13 +102,13 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
         scroll={{ x: 'max-content' }}
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
-          { title: 'Date', dataIndex: 'withdrawalDate', render: date },
-          { title: 'From tranche', dataIndex: 'investmentId', render: (v: number) => `#${v}` },
-          { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-          { title: 'Remaining in tranche', dataIndex: 'remainingAmount', align: 'right', render: money },
-          { title: 'Reason', dataIndex: 'reason', render: (v: string | null) => v ?? '—' },
+          { title: t('common.date'), dataIndex: 'withdrawalDate', render: date },
+          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+          { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: 'Remaining investment', dataIndex: 'remainingAmount', align: 'right', render: money },
+          { title: t('party.reason'), dataIndex: 'reason', render: (v: string | null) => <AutoText value={v} /> },
           {
-            title: 'Transaction proof',
+            title: t('finance.transactionProof'),
             render: (_, row) => (
               <TransactionImageLink
                 exists={row.hasTransactionImage}
@@ -107,7 +120,7 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
           ...(showReceipts
             ? [
                 {
-                  title: 'Receipt',
+                  title: t('finance.receipt'),
                   render: (_: unknown, row: Withdrawal) => (
                     <Button
                       type="link"
@@ -128,7 +141,7 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
           ...(contact.ready
             ? [
                 {
-                  title: 'Notify',
+                  title: t('common.share'),
                   render: (_: unknown, row: Withdrawal) => (
                     <QuickShareButton
                       phone={contact.phone}
@@ -143,7 +156,7 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
       />
 
       <Modal
-        title="Withdraw principal"
+        title="Withdraw from total investment"
         open={open}
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
@@ -156,8 +169,12 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
           </Form.Item>
           <Form.Item
             name="amount"
-            label="Amount (PKR)"
-            rules={[{ required: true }, { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' }]}
+            label={t('finance.amountPkr')}
+            rules={[
+              { required: true },
+              { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' },
+              maxAmountRule(selected?.remainingAmount, 'remaining investment in this tranche'),
+            ]}
           >
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
@@ -170,16 +187,21 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
             />
           )}
 
-          <Form.Item name="withdrawalDate" label="Withdrawal date" rules={[{ required: true }]}>
+          <Form.Item name="withdrawalDate" label={t('finance.withdrawalDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="reason" label="Reason">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
+            <Select placeholder="How the money went out" allowClear options={paymentMethodOptions} />
+          </Form.Item>
+          <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
+
+          <Form.Item name="reason" label={t('party.reason')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="withdrawal-image"
-            label="Transaction proof (optional)"
+            label={t('finance.transactionProofOptional')}
             hint="Receipt or transfer screenshot proving the investor received the amount · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}

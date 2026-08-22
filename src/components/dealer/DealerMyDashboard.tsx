@@ -4,6 +4,7 @@ import { errorMessage } from '../../api/client';
 import { useDealerAccountDashboard } from '../../api/hooks';
 import type { DealerLedgerEntry } from '../../types';
 import { date, money } from '../../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Placement: 'blue',
@@ -24,6 +25,7 @@ const TYPE_LABEL: Record<string, string> = {
  * /dealers/{id}/dashboard, which is scoped server-side; no other dealer's data is reachable.
  */
 export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
+  const { t } = useTranslation();
   const { data, isLoading, error } = useDealerAccountDashboard(dealerId);
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
@@ -41,7 +43,7 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
               valueStyle={{ fontSize: 20, color: '#FE9F43' }}
             />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Invested {money(data.totalGiven)} · returned {money(data.totalReturned)}
+              Investment {money(data.totalGiven)} · returned {money(data.totalReturned)}
             </Typography.Text>
           </Card>
         </Col>
@@ -113,7 +115,7 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
         </div>
       </Card>
 
-      <Card title="Recent transactions" size="small" style={{ marginTop: 16 }}>
+      <Card title={t('party.recentTransactions')} size="small" style={{ marginTop: 16 }}>
         <Table<DealerLedgerEntry>
           dataSource={data.recentTransactions}
           rowKey={(row, index) => `${row.type}-${row.date}-${index}`}
@@ -122,13 +124,13 @@ export default function DealerMyDashboard({ dealerId }: { dealerId: number }) {
           scroll={{ x: 'max-content' }}
           locale={{ emptyText: 'No transactions yet' }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{TYPE_LABEL[value] ?? value}</Tag>,
             },
-            { title: 'Description', dataIndex: 'description' },
+            { title: t('party.description'), dataIndex: 'description' },
             { title: 'Given', dataIndex: 'given', align: 'right', render: (v: number) => (v ? money(v) : '—') },
             { title: 'Received', dataIndex: 'received', align: 'right', render: (v: number) => (v ? money(v) : '—') },
           ]}

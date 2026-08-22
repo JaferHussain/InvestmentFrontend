@@ -7,6 +7,7 @@ import { fetchDealerReturnImageUrl, useAddDealerReturn, useDealerPlacements, use
 import { useAuth } from '../../context/AuthContext';
 import type { DealerPrincipalReturn } from '../../types';
 import { apiDate, date, money } from '../../utils/format';
+import { maxAmountRule } from '../../utils/maxAmountRule';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import { trancheOptionLabel, withdrawalShare } from '../../utils/withdrawalShare';
 import PendingDocumentPicker from '../investor/PendingDocumentPicker';
@@ -16,9 +17,12 @@ import { useTransactionAccountField } from '../../utils/transactionAccountField'
 import QuickShareButton from '../common/QuickShareButton';
 import { usePartyContact } from '../common/usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { useTranslation } from 'react-i18next';
+import AutoText from '../common/AutoText';
 
 /** Mirrors the investor Withdrawals tab: money coming back out of a specific tranche. */
 export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number }) {
+  const { t } = useTranslation();
   const { hasRole } = useAuth();
   const canWrite = hasRole('Admin');
   const { data, isLoading } = useDealerReturns(dealerId);
@@ -37,7 +41,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
 
   const openPlacements = (placements ?? []).filter((p) => p.remainingAmount > 0);
 
-  // Total capital still out with this dealer, across every tranche — the denominator throughout.
+  // Total investment still out with this dealer, across every tranche — the denominator throughout.
   const totalRemaining = (placements ?? []).reduce((sum, p) => sum + p.remainingAmount, 0);
 
   // Only tranches with principal left can be drawn against. Each option shows its own profit rate,
@@ -87,7 +91,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
               setOpen(true);
             }}
           >
-            Withdraw principal
+            Withdraw from total investment
           </Button>
         )}
         <Button
@@ -110,14 +114,13 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
         scroll={{ x: 'max-content' }}
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
-          { title: 'Date', dataIndex: 'returnDate', render: date },
-          { title: 'From tranche', dataIndex: 'placementId', render: (v: number) => `#${v}` },
-          { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-          { title: 'Remaining in tranche', dataIndex: 'remainingAmount', align: 'right', render: money },
-          { title: 'Payment method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-          { title: 'Reason', dataIndex: 'reason', render: (v: string | null) => v ?? '—' },
+          { title: t('common.date'), dataIndex: 'returnDate', render: date },
+          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+          { title: 'Remaining investment', dataIndex: 'remainingAmount', align: 'right', render: money },
+          { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: t('party.reason'), dataIndex: 'reason', render: (v: string | null) => <AutoText value={v} /> },
           {
-            title: 'Transaction proof',
+            title: t('finance.transactionProof'),
             render: (_, row) => (
               <TransactionImageLink
                 exists={row.hasTransactionImage}
@@ -127,7 +130,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
             ),
           },
           {
-            title: 'Receipt',
+            title: t('finance.receipt'),
             render: (_, row) => (
               <Button
                 type="link"
@@ -146,7 +149,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
           ...(contact.ready
             ? [
                 {
-                  title: 'Notify',
+                  title: t('common.share'),
                   render: (_: unknown, row: DealerPrincipalReturn) => (
                     <QuickShareButton
                       phone={contact.phone}
@@ -161,7 +164,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
       />
 
       <Modal
-        title="Withdraw principal"
+        title="Withdraw from total investment"
         open={open}
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
@@ -174,8 +177,12 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
           </Form.Item>
           <Form.Item
             name="amount"
-            label="Amount (PKR)"
-            rules={[{ required: true }, { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' }]}
+            label={t('finance.amountPkr')}
+            rules={[
+              { required: true },
+              { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' },
+              maxAmountRule(selected?.remainingAmount, 'remaining investment in this tranche'),
+            ]}
           >
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
@@ -189,21 +196,21 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
             />
           )}
 
-          <Form.Item name="returnDate" label="Withdrawal date" rules={[{ required: true }]}>
+          <Form.Item name="returnDate" label={t('finance.withdrawalDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
             <Select placeholder="How the money came back" allowClear options={paymentMethodOptions} />
           </Form.Item>
           <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
-          <Form.Item name="reason" label="Reason">
+          <Form.Item name="reason" label={t('party.reason')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="withdrawal-image"
-            label="Transaction proof (optional)"
-            hint="Receipt or transfer screenshot proving the dealer returned the amount · JPG, PNG or WebP · max 5 MB"
+            label={t('finance.transactionProofOptional')}
+            hint="Receipt or transfer screenshot proving the amount was returned · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}
           />

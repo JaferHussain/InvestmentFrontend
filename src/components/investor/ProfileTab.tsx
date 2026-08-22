@@ -44,6 +44,7 @@ import DocumentCard from '../common/DocumentCard';
 import PasswordConfirmModal from '../common/PasswordConfirmModal';
 import PersonAvatar from '../common/PersonAvatar';
 import { usePasswordConfirm } from '../../utils/confirmWithPassword';
+import { useTranslation } from 'react-i18next';
 
 const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
 
@@ -78,6 +79,7 @@ function DocumentBadge({ ok, label }: { ok: boolean; label: string }) {
 }
 
 export default function ProfileTab({ investorId }: { investorId: number }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useInvestor(investorId);
   const { canWrite, hasRole } = useAuth();
   const [editing, setEditing] = useState(false);
@@ -161,7 +163,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
             <Space direction="vertical" size={4} style={{ width: '100%' }}>
               <Space wrap align="center">
                 <Typography.Title level={4} style={{ margin: 0 }}>
-                  {data.fullName}
+                  <span data-no-translate>{data.fullName}</span>
                 </Typography.Title>
                 <Tag color={isActive ? 'green' : 'default'} style={{ fontWeight: 500 }}>
                   {data.status}
@@ -187,9 +189,9 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
               </Space>
 
               <div style={{ marginTop: 8 }}>
-                <DocumentBadge ok={docs.hasPhoto} label="Photo" />
-                <DocumentBadge ok={docs.hasCnicImage} label="CNIC" />
-                <DocumentBadge ok={docs.hasAgreementVideo || docs.hasAgreementImage} label="Agreement" />
+                <DocumentBadge ok={docs.hasPhoto} label={t('party.photo')} />
+                <DocumentBadge ok={docs.hasCnicImage} label={t('party.cnic')} />
+                <DocumentBadge ok={docs.hasAgreementVideo || docs.hasAgreementImage} label={t('page.agreement')} />
               </div>
             </Space>
           </Col>
@@ -218,17 +220,17 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
             title={
               <Space>
                 <UserOutlined />
-                Personal information
+                {t('page.personalInformation')}
               </Space>
             }
             size="small"
           >
-            <Field icon={<UserOutlined />} label="Full name" value={data.fullName} />
-            <Field icon={<TeamOutlined />} label="Father's name" value={data.fatherName} />
-            <Field icon={<PhoneOutlined />} label="Mobile" value={data.mobile} />
-            <Field icon={<IdcardOutlined />} label="CNIC" value={data.cnic} />
-            <Field icon={<EnvironmentOutlined />} label="Address" value={data.address} />
-            <Field icon={<FileImageOutlined />} label="Notes" value={data.notes} />
+            <Field icon={<UserOutlined />} label={t('party.fullName')} value={data.fullName} />
+            <Field icon={<TeamOutlined />} label={t('party.fatherName')} value={data.fatherName} />
+            <Field icon={<PhoneOutlined />} label={t('party.mobile')} value={data.mobile} />
+            <Field icon={<IdcardOutlined />} label={t('party.cnic')} value={data.cnic} />
+            <Field icon={<EnvironmentOutlined />} label={t('party.address')} value={data.address} />
+            <Field icon={<FileImageOutlined />} label={t('common.notes')} value={data.notes} />
           </Card>
         </Col>
 
@@ -237,7 +239,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
             title={
               <Space>
                 <BankOutlined />
-                Account &amp; access
+                {t('page.accountAccess')}
               </Space>
             }
             size="small"
@@ -251,12 +253,12 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
               ) : undefined
             }
           >
-            <Field icon={<IdcardOutlined />} label="Investor code" value={data.investorCode} />
-            <Field icon={<BankOutlined />} label="Payment method" value={data.paymentMethod} />
-            <Field icon={<BankOutlined />} label="Account / wallet number" value={data.bankAccount} />
-            <Field icon={<KeyOutlined />} label="Login username" value={data.username} />
-            <Field icon={<CalendarOutlined />} label="Created" value={dateTime(data.createdAt)} />
-            <Field icon={<CalendarOutlined />} label="Last updated" value={dateTime(data.updatedAt)} />
+            <Field icon={<IdcardOutlined />} label={t('page.investorCode')} value={data.investorCode} />
+            <Field icon={<BankOutlined />} label={t('finance.paymentMethod')} value={data.paymentMethod} />
+            <Field icon={<BankOutlined />} label={t('finance.accountNumber')} value={data.bankAccount} />
+            <Field icon={<KeyOutlined />} label={t('page.loginUsername')} value={data.username} />
+            <Field icon={<CalendarOutlined />} label={t('table.created')} value={dateTime(data.createdAt)} />
+            <Field icon={<CalendarOutlined />} label={t('page.lastUpdated')} value={dateTime(data.updatedAt)} />
             {/* Block-level footer with its own rule — as a bare inline <Text> this note ran past the
                 card's bottom edge instead of sitting inside it. */}
             {isAdmin && (
@@ -294,14 +296,14 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
             <Row gutter={[12, 12]}>
               <Col xs={24} sm={12} lg={7} xl={6}>
                 <DocumentCard
-                  label="CNIC image"
+                  label={t('party.cnicImage')}
                   exists={docs.hasCnicImage}
                   fetchUrl={() => fetchDocumentObjectUrl(investorId, 'cnic-image')}
                 />
               </Col>
               <Col xs={24} sm={12} lg={7} xl={6}>
                 <DocumentCard
-                  label="Agreement video"
+                  label={t('party.agreementVideo')}
                   exists={docs.hasAgreementVideo}
                   isVideo
                   fetchUrl={() => fetchDocumentObjectUrl(investorId, 'agreement-video')}
@@ -309,7 +311,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
               </Col>
               <Col xs={24} sm={12} lg={7} xl={6}>
                 <DocumentCard
-                  label="Agreement image"
+                  label={t('party.agreementImage')}
                   exists={docs.hasAgreementImage}
                   fetchUrl={() => fetchDocumentObjectUrl(investorId, 'agreement-image')}
                 />
@@ -329,35 +331,35 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
         destroyOnClose
       >
         <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
-          <Form.Item name="fullName" label="Full name" rules={[{ required: true }]}>
+          <Form.Item name="fullName" label={t('party.fullName')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="fatherName" label="Father's name" rules={[{ required: true }]}>
+          <Form.Item name="fatherName" label={t('party.fatherName')} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item
             name="mobile"
-            label="Mobile"
+            label={t('party.mobile')}
             rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}
           >
             <Input placeholder="03001234567" />
           </Form.Item>
           {/* CNIC identifies the investor and is fixed once the account is opened. */}
-          <Form.Item name="cnic" label="CNIC" help="CNIC cannot be changed after the account is created.">
+          <Form.Item name="cnic" label={t('party.cnic')} help="CNIC cannot be changed after the account is created.">
             <Input disabled />
           </Form.Item>
-          <Form.Item name="address" label="Address" rules={[{ required: true }]}>
+          <Form.Item name="address" label={t('party.address')} rules={[{ required: true }]}>
             <Input.TextArea rows={2} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')} rules={[{ required: true }]}>
             <Select placeholder="Select a method" options={paymentMethodOptions} />
           </Form.Item>
           {editPaymentMethod !== 'Cash' && (
-            <Form.Item name="bankAccount" label="Account / wallet number" rules={[{ required: true }]}>
+            <Form.Item name="bankAccount" label={t('finance.accountNumber')} rules={[{ required: true }]}>
               <Input placeholder="Account title, IBAN or wallet number" />
             </Form.Item>
           )}
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} placeholder="Optional notes about this account" />
           </Form.Item>
         </Form>

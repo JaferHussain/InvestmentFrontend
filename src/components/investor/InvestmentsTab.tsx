@@ -1,5 +1,5 @@
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, DatePicker, Form, Input, InputNumber, Modal, Space, Table, Tag, message } from 'antd';
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, message } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { downloadFile, errorMessage } from '../../api/client';
@@ -12,8 +12,14 @@ import TransactionImageLink from './TransactionImageLink';
 import QuickShareButton from '../common/QuickShareButton';
 import { usePartyContact } from '../common/usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { paymentMethodOptions } from '../../utils/paymentMethods';
+import TransactionAccountField from '../common/TransactionAccountField';
+import { useTransactionAccountField } from '../../utils/transactionAccountField';
+import { useTranslation } from 'react-i18next';
+import AutoText from '../common/AutoText';
 
 export default function InvestmentsTab({ investorId }: { investorId: number }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useInvestments(investorId);
   const contact = usePartyContact('Investor', investorId);
   const { canWrite, hasRole } = useAuth();
@@ -23,6 +29,9 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const addInvestment = useAddInvestment(investorId);
+  const accountField = useTransactionAccountField('Investor', investorId);
+  // Watched so the account/wallet field can disappear the moment Cash is chosen.
+  const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const onFinish = async (values: Record<string, unknown>) => {
     try {
@@ -31,8 +40,11 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
         profitRate: values.profitRate as number,
         investmentDate: apiDate(values.investmentDate as dayjs.Dayjs)!,
         notes: values.notes as string | undefined,
+        paymentMethod: values.paymentMethod as string | undefined,
         transactionImage,
       });
+      // Persists an edited account/wallet number onto the profile, matching the profit tab.
+      await accountField.commitIfChanged();
       message.success('Investment added.');
       form.resetFields();
       setTransactionImage(null);
@@ -62,32 +74,34 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
           const principal = rows.reduce((sum, r) => sum + r.remainingAmount, 0);
           return (
             <Table.Summary.Row>
-              <Table.Summary.Cell index={0} colSpan={4}>
-                <strong>Current principal</strong>
+              {/* #, Date, Amount, Payment method, Withdrawn — the total sits under Remaining. */}
+              <Table.Summary.Cell index={0} colSpan={5}>
+                <strong>Total Investment</strong>
               </Table.Summary.Cell>
-              <Table.Summary.Cell index={4} align="right">
+              <Table.Summary.Cell index={5} align="right">
                 <strong>{money(principal)}</strong>
               </Table.Summary.Cell>
               {/* Rate, Status, Notes, Transaction proof — plus Receipt when it is shown. */}
-              <Table.Summary.Cell index={5} colSpan={showReceipts ? 5 : 4} />
+              <Table.Summary.Cell index={6} colSpan={showReceipts ? 5 : 4} />
             </Table.Summary.Row>
           );
         }}
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
-          { title: 'Date', dataIndex: 'investmentDate', render: date },
-          { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-          { title: 'Withdrawn', dataIndex: 'withdrawnAmount', align: 'right', render: money },
-          { title: 'Remaining', dataIndex: 'remainingAmount', align: 'right', render: money },
-          { title: 'Rate', dataIndex: 'profitRate', align: 'right', render: percent },
+          { title: t('common.date'), dataIndex: 'investmentDate', render: date },
+          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+          { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: t('finance.withdrawn'), dataIndex: 'withdrawnAmount', align: 'right', render: money },
+          { title: t('finance.remaining'), dataIndex: 'remainingAmount', align: 'right', render: money },
+          { title: t('table.rate'), dataIndex: 'profitRate', align: 'right', render: percent },
           {
-            title: 'Status',
+            title: t('common.status'),
             dataIndex: 'isActive',
             render: (active: boolean) => <Tag color={active ? 'green' : 'default'}>{active ? 'Active' : 'Closed'}</Tag>,
           },
-          { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+          { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
           {
-            title: 'Transaction proof',
+            title: t('finance.transactionProof'),
             render: (_, row) => (
               <TransactionImageLink
                 exists={row.hasTransactionImage}
@@ -99,7 +113,7 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
           ...(showReceipts
             ? [
                 {
-                  title: 'Receipt',
+                  title: t('finance.receipt'),
                   render: (_: unknown, row: Investment) => (
                     <Button
                       type="link"
@@ -120,7 +134,7 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
           ...(contact.ready
             ? [
                 {
-                  title: 'Notify',
+                  title: t('common.share'),
                   render: (_: unknown, row: Investment) => (
                     <QuickShareButton
                       phone={contact.phone}
@@ -145,28 +159,33 @@ export default function InvestmentsTab({ investorId }: { investorId: number }) {
         <Form form={form} layout="vertical" onFinish={onFinish} preserve={false} initialValues={{ investmentDate: dayjs() }}>
           <Form.Item
             name="amount"
-            label="Amount (PKR)"
+            label={t('finance.amountPkr')}
             rules={[{ required: true }, { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' }]}
           >
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item
             name="profitRate"
-            label="Monthly profit rate (%)"
+            label={t('finance.monthlyProfitRate')}
             rules={[{ required: true }, { type: 'number', min: 0.01, max: 99.99, message: 'Rate must be 0.01–99.99.' }]}
           >
             <InputNumber min={0.01} max={99.99} step={0.01} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="investmentDate" label="Investment date" rules={[{ required: true }]}>
+          <Form.Item name="investmentDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
+            <Select placeholder="How the money came in" allowClear options={paymentMethodOptions} />
+          </Form.Item>
+          <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
+
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="transaction-image"
-            label="Transaction proof (optional)"
+            label={t('finance.transactionProofOptional')}
             hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}

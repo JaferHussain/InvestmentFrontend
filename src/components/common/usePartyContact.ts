@@ -14,7 +14,7 @@ export interface PartyContact {
   status: string;
   memberSince: string | null;
 
-  /** Capital currently placed — for a fixed account, the total capital handed over. */
+  /** Capital currently placed — for a fixed account, the total investment handed over. */
   currentPrincipal: number;
   /** Profit earned but not yet paid out — for a fixed account, the agreed profit still to come. */
   outstandingProfit: number;

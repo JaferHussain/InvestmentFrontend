@@ -29,10 +29,11 @@ import { usePasswordConfirm } from '../utils/confirmWithPassword';
 import type { DealerListItem, DocumentType } from '../types';
 import { apiDate, date, money } from '../utils/format';
 import { paymentMethodOptions } from '../utils/paymentMethods';
+import { useTranslation } from 'react-i18next';
 
 const DEAL_TYPE_OPTIONS = [
-  { value: 'PercentageBased', label: 'Monthly % based — profit accrues daily from a rate' },
-  { value: 'FixedReturn', label: 'Fixed investment — a set amount comes back' },
+  { value: 'PercentageBased', labelKey: 'forms.percentageHint' },
+  { value: 'FixedReturn', labelKey: 'forms.fixedInvestmentHint' },
 ];
 
 const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
@@ -40,6 +41,7 @@ const CNIC_PATTERN = /^\d{5}-?\d{7}-?\d$/;
 
 /** The Dealers list — mirrors the Investors page exactly: search, table, add, view, delete. */
 export default function DealersPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -54,13 +56,13 @@ export default function DealersPage() {
     Modal.confirm({
       title: `Delete ${row.dealerCode} — ${row.fullName}?`,
       content:
-        'This only succeeds if the dealer has no transaction history. If they have any investments, withdrawals or profit payments, you will be offered the choice to deactivate instead.',
+        'This only succeeds if this record has no transaction history. If they have any investments, withdrawals or profit payments, you will be offered the choice to deactivate instead.',
       okText: 'Delete permanently',
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await deleteDealer.mutateAsync({ id: row.id });
-          message.success('Dealer deleted.');
+          message.success('My investment deleted.');
         } catch (err) {
           if (errorMessage(err).includes('has transaction history')) {
             offerDeactivateOrForceDelete({
@@ -71,11 +73,11 @@ export default function DealersPage() {
                 qc.invalidateQueries({ queryKey: ['dealers'] });
               },
               onForceDelete: () => deleteDealer.mutateAsync({ id: row.id, force: true }),
-              deactivatedMessage: 'Dealer deactivated.',
-              deletedMessage: 'Dealer and all transaction history deleted.',
+              deactivatedMessage: 'My investment deactivated.',
+              deletedMessage: 'My investment and all transaction history deleted.',
             });
           } else {
-            Modal.error({ title: 'Could not delete this dealer', content: errorMessage(err) });
+            Modal.error({ title: 'Could not delete this record', content: errorMessage(err) });
           }
         }
       },
@@ -86,10 +88,10 @@ export default function DealersPage() {
     <>
       <Space style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap' }}>
         <Typography.Title level={3} style={{ margin: 0 }}>
-          Dealers
+          My Investments
         </Typography.Title>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
-          Add dealer
+          Add my investment
         </Button>
       </Space>
 
@@ -108,30 +110,29 @@ export default function DealersPage() {
           scroll={{ x: 'max-content' }}
           onRow={(row) => ({ onClick: () => navigate(`/dealers/${row.id}`), style: { cursor: 'pointer' } })}
           columns={[
-            { title: 'Code', dataIndex: 'dealerCode' },
-            { title: 'Name', dataIndex: 'fullName' },
-            { title: 'Mobile', dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
+            { title: t('table.name'), dataIndex: 'fullName' },
+            { title: t('party.mobile'), dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'dealType',
               render: (v: string) => (
                 <Tag color={v === 'FixedReturn' ? 'geekblue' : 'gold'}>{v === 'FixedReturn' ? 'Fixed' : '% Based'}</Tag>
               ),
             },
             {
-              title: 'Status',
+              title: t('common.status'),
               dataIndex: 'status',
               render: (v: string) => <Tag color={v === 'Active' ? 'green' : 'default'}>{v}</Tag>,
             },
-            { title: 'Total investment', dataIndex: 'currentPrincipal', align: 'right', render: money },
+            { title: t('finance.totalInvestment'), dataIndex: 'currentPrincipal', align: 'right', render: money },
             {
-              title: 'Outstanding profit',
+              title: t('finance.totalProfit'),
               dataIndex: 'outstandingProfit',
               align: 'right',
               render: (v: number) => <span style={{ color: v > 0 ? '#FF0000' : undefined }}>{money(v)}</span>,
             },
             {
-              title: 'Next due date',
+              title: t('table.nextDueDate'),
               render: (_, row) =>
                 !row.nextExpectedReturn ? (
                   '—'
@@ -147,7 +148,7 @@ export default function DealersPage() {
                 ),
             },
             {
-              title: 'Actions',
+              title: t('table.actions'),
               render: (_, row) => (
                 <Space onClick={(e) => e.stopPropagation()}>
                   <Button type="link" size="small" onClick={() => navigate(`/dealers/${row.id}`)}>
@@ -175,6 +176,7 @@ export default function DealersPage() {
  * as investors — they are uploaded right after creation, and a failed upload does not undo it.
  */
 function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const createDealer = useCreateDealer();
   const navigate = useNavigate();
@@ -232,13 +234,13 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
       setUploading(false);
       if (failedUploads.length > 0) {
         message.warning(
-          `Dealer created, but these files did not upload: ${failedUploads.join(', ')}. Add them from the profile tab.`,
+          `My investment created, but these files did not upload: ${failedUploads.join(', ')}. Add them from the profile tab.`,
         );
       }
 
       // The generated password is shown once and never returned again — same rule as investors.
       Modal.success({
-        title: 'Dealer created',
+        title: 'My investment created',
         width: 480,
         content: (
           <div>
@@ -263,7 +265,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <Modal
-      title="Add dealer"
+      title={t('forms.addMyInvestment')}
       open={open}
       onCancel={onClose}
       onOk={() => form.submit()}
@@ -273,7 +275,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
       destroyOnClose
     >
       <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
-        <Form.Item name="fullName" label="Full name" rules={[{ required: true }]}>
+        <Form.Item name="fullName" label={t('party.fullName')} rules={[{ required: true }]}>
           <Input />
         </Form.Item>
         <Form.Item name="fatherName" label="Father's name" rules={[{ required: true }]}>
@@ -281,30 +283,30 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         </Form.Item>
         <Form.Item
           name="mobile"
-          label="Mobile"
+          label={t('party.mobile')}
           rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}
         >
           <Input placeholder="03001234567" />
         </Form.Item>
         <Form.Item
           name="cnic"
-          label="CNIC"
+          label={t('party.cnic')}
           rules={[{ required: true }, { pattern: CNIC_PATTERN, message: 'Enter a 13-digit CNIC number' }]}
           help="Cannot be changed after the account is created."
         >
           <Input placeholder="3520212345671" />
         </Form.Item>
-        <Form.Item name="address" label="Address" rules={[{ required: true }]} style={{ marginTop: 16 }}>
+        <Form.Item name="address" label={t('party.address')} rules={[{ required: true }]} style={{ marginTop: 16 }}>
           <Input.TextArea rows={2} />
         </Form.Item>
-        <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
+        <Form.Item name="paymentMethod" label={t('finance.paymentMethod')} rules={[{ required: true }]}>
           <Select
             placeholder="Select how money moves to and from this investor"
             options={paymentMethodOptions}
           />
         </Form.Item>
         {paymentMethod !== 'Cash' && (
-          <Form.Item name="accountNumber" label="Account / wallet number" rules={[{ required: true }]}>
+          <Form.Item name="accountNumber" label={t('finance.accountNumber')} rules={[{ required: true }]}>
             <Input placeholder="Account title, IBAN or wallet number" />
           </Form.Item>
         )}
@@ -314,28 +316,28 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         </Divider>
         <PendingDocumentPicker
           type="photo"
-          label="Profile photo"
+          label={t('forms.profilePhoto')}
           hint="JPG, PNG or WebP · max 5 MB"
           file={photo}
           onChange={setPhoto}
         />
         <PendingDocumentPicker
           type="cnic-image"
-          label="CNIC image"
+          label={t('party.cnicImage')}
           hint="JPG, PNG or WebP · max 5 MB"
           file={cnicImage}
           onChange={setCnicImage}
         />
         <PendingDocumentPicker
           type="agreement-video"
-          label="Agreement video"
+          label={t('party.agreementVideo')}
           hint={`MP4 or WebM · max ${MAX_VIDEO_SECONDS} seconds · 25 MB`}
           file={agreementVideo}
           onChange={setAgreementVideo}
         />
         <PendingDocumentPicker
           type="agreement-image"
-          label="Agreement image"
+          label={t('party.agreementImage')}
           hint="JPG, PNG or WebP · max 5 MB"
           file={agreementImage}
           onChange={setAgreementImage}
@@ -346,14 +348,14 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         </Divider>
         <Form.Item
           name="dealType"
-          label="Investment type"
+          label={t('forms.investmentType')}
           rules={[{ required: true }]}
           initialValue="PercentageBased"
           style={{ marginTop: 8 }}
         >
-          <Select options={DEAL_TYPE_OPTIONS} />
+          <Select options={DEAL_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} />
         </Form.Item>
-        <Form.Item name="initialAmount" label="Amount" rules={[{ required: true }]}>
+        <Form.Item name="initialAmount" label={t('common.amount')} rules={[{ required: true }]}>
           <InputNumber min={0.01} style={{ width: '100%' }} />
         </Form.Item>
 
@@ -361,7 +363,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
           <>
             <Form.Item
               name="returnAmount"
-              label="Fixed return amount (PKR)"
+              label={t('forms.fixedReturnAmount')}
               rules={[
                 { required: true },
                 ({ getFieldValue }) => ({
@@ -377,7 +379,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
             </Form.Item>
             <Form.Item
               name="returnDate"
-              label="Return due on"
+              label={t('forms.returnDueOn')}
               rules={[{ required: true }]}
               help="Becomes the default date for any further investments on this account."
             >
@@ -387,21 +389,21 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         ) : (
           <Form.Item
             name="initialProfitRate"
-            label="Monthly profit rate (%)"
+            label={t('finance.monthlyProfitRate')}
             help="Optional. Leave blank if the rate is not agreed yet — no profit accrues until it is set."
           >
             <InputNumber min={0} max={99.99} step={0.01} style={{ width: '100%' }} />
           </Form.Item>
         )}
-        <Form.Item name="initialPlacementDate" label="Investment date" rules={[{ required: true }]}>
+        <Form.Item name="initialPlacementDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
         {dealType !== 'FixedReturn' && (
-          <Form.Item name="initialExpectedReturnDate" label="Profit expected on" help="Used for the countdown on the dealer's page.">
+          <Form.Item name="initialExpectedReturnDate" label={t('forms.profitExpectedOn')} help="Used for the countdown on the record's page.">
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
         )}
-        <Form.Item name="notes" label="Notes">
+        <Form.Item name="notes" label={t('common.notes')}>
           <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>
       </Form>

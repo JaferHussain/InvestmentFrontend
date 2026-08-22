@@ -23,6 +23,7 @@ import { fetchDealerReceiptImageUrl, useAddDealerReceipt, useDealerLedger, useDe
 import { useAuth } from '../../context/AuthContext';
 import type { DealerProfitReceipt } from '../../types';
 import { apiDate, date, money } from '../../utils/format';
+import { maxAmountRule } from '../../utils/maxAmountRule';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import PendingDocumentPicker from '../investor/PendingDocumentPicker';
 import TransactionImageLink from '../investor/TransactionImageLink';
@@ -31,9 +32,12 @@ import { useTransactionAccountField } from '../../utils/transactionAccountField'
 import QuickShareButton from '../common/QuickShareButton';
 import { usePartyContact } from '../common/usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { useTranslation } from 'react-i18next';
+import AutoText from '../common/AutoText';
 
 /** Mirrors the investor Profit tab: accrued/received/outstanding cards plus the payment history. */
 export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
+  const { t } = useTranslation();
   const { hasRole } = useAuth();
   const canWrite = hasRole('Admin');
   const { data: ledger, isLoading } = useDealerLedger(dealerId);
@@ -77,7 +81,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
               setOpen(true);
             }}
           >
-            Record payment
+            Profit Withdrawn
           </Button>
         )}
         <Button
@@ -98,7 +102,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
         <Row gutter={[16, 16]}>
           <Col xs={24} md={8}>
             <Card>
-              <Statistic title="Accrued profit" value={money(ledger.totalAccruedProfit)} prefix="PKR" />
+              <Statistic title={t('finance.totalProfit')} value={money(ledger.totalAccruedProfit)} prefix="PKR" />
             </Card>
           </Col>
           <Col xs={24} md={8}>
@@ -109,7 +113,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
           <Col xs={24} md={8}>
             <Card>
               <Statistic
-                title="Outstanding"
+                title={t('finance.remainingAmount')}
                 value={money(ledger.outstandingProfit)}
                 prefix="PKR"
                 valueStyle={{ color: ledger.outstandingProfit > 0 ? '#FF0000' : '#3EB780' }}
@@ -119,19 +123,19 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
         </Row>
       )}
 
-      <Card title="Payment history" style={{ marginTop: 16 }} size="small">
+      <Card title={t('dashboard.paymentHistory')} style={{ marginTop: 16 }} size="small">
         <Table<DealerProfitReceipt>
           rowKey="id"
           size="small"
           dataSource={receipts ?? []}
           scroll={{ x: 'max-content' }}
           columns={[
-            { title: 'Date', dataIndex: 'receiptDate', render: date },
-            { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-            { title: 'Method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-            { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+            { title: t('common.date'), dataIndex: 'receiptDate', render: date },
+            { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+            { title: t('table.method'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+            { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
             {
-              title: 'Transaction proof',
+              title: t('finance.transactionProof'),
               render: (_, row) => (
                 <TransactionImageLink
                   exists={row.hasTransactionImage}
@@ -141,7 +145,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
               ),
             },
             {
-              title: 'Receipt',
+              title: t('finance.receipt'),
               render: (_, row) => (
                 <Button
                   type="link"
@@ -161,7 +165,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
             ...(contact.ready
               ? [
                   {
-                    title: 'Notify',
+                    title: t('common.share'),
                     render: (_: unknown, row: DealerProfitReceipt) => (
                       <QuickShareButton
                         phone={contact.phone}
@@ -187,26 +191,30 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
         <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
           <Form.Item
             name="amount"
-            label="Amount (PKR)"
-            rules={[{ required: true }, { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' }]}
+            label={t('finance.amountPkr')}
+            rules={[
+              { required: true },
+              { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' },
+              maxAmountRule(ledger?.outstandingProfit, 'remaining profit'),
+            ]}
           >
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="receiptDate" label="Payment date" rules={[{ required: true }]}>
+          <Form.Item name="receiptDate" label={t('finance.paymentDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
             <Select options={paymentMethodOptions} allowClear />
           </Form.Item>
           <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="profit-payment-image"
-            label="Transaction proof (optional)"
-            hint="Receipt or transfer screenshot proving the dealer paid the profit · JPG, PNG or WebP · max 5 MB"
+            label={t('finance.transactionProofOptional')}
+            hint="Receipt or transfer screenshot proving the profit was paid · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}
           />

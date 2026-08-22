@@ -11,6 +11,8 @@ import DealerProfitTab from '../components/dealer/DealerProfitTab';
 import DealerWithdrawalsTab from '../components/dealer/DealerWithdrawalsTab';
 import { useDealer } from '../api/hooks';
 import { useAuth } from '../context/AuthContext';
+import { useTabHistory } from '../utils/useTabHistory';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Read-only self-service view for dealer-role logins — the mirror of InvestorPortalPage. The write
@@ -22,6 +24,8 @@ import { useAuth } from '../context/AuthContext';
  * table, so splitting it into two tabs would only show the same numbers twice.
  */
 export default function DealerPortalPage() {
+  const { t } = useTranslation();
+  const tabs = useTabHistory('overview');
   const { user } = useAuth();
   const dealerId = user?.dealerId ?? 0;
   const { data: dealer } = useDealer(dealerId);
@@ -37,39 +41,40 @@ export default function DealerPortalPage() {
 
       <Card>
         <Tabs
-          defaultActiveKey="overview"
+          activeKey={tabs.activeKey}
+          onChange={tabs.onChange}
           items={[
             {
               key: 'overview',
-              label: 'Overview',
+              label: t('tabs.overview'),
               children: isFixed ? (
                 <FixedDashboard partyType="Dealer" partyId={dealerId} />
               ) : (
                 <DealerMyDashboard dealerId={dealerId} />
               ),
             },
-            { key: 'profile', label: 'Profile', children: <DealerProfileTab dealerId={dealerId} /> },
+            { key: 'profile', label: t('tabs.profile'), children: <DealerProfileTab dealerId={dealerId} /> },
             ...(isFixed
               ? [
                   {
                     key: 'investments',
-                    label: 'Investments',
+                    label: t('tabs.investments'),
                     children: <FixedInvestmentsTab partyType="Dealer" partyId={dealerId} canWrite={false} />,
                   },
                   {
                     key: 'withdrawals',
-                    label: 'Withdrawals',
+                    label: t('tabs.withdrawals'),
                     children: <FixedWithdrawalsTab partyType="Dealer" partyId={dealerId} canWrite={false} />,
                   },
                 ]
               : [
-                  { key: 'investments', label: 'Investments', children: <DealerInvestmentsTab dealerId={dealerId} /> },
-                  { key: 'profit', label: 'Profit', children: <DealerProfitTab dealerId={dealerId} /> },
-                  { key: 'withdrawals', label: 'Withdrawals', children: <DealerWithdrawalsTab dealerId={dealerId} /> },
+                  { key: 'investments', label: t('tabs.investments'), children: <DealerInvestmentsTab dealerId={dealerId} /> },
+                  { key: 'profit', label: t('tabs.profit'), children: <DealerProfitTab dealerId={dealerId} /> },
+                  { key: 'withdrawals', label: t('tabs.withdrawals'), children: <DealerWithdrawalsTab dealerId={dealerId} /> },
                 ]),
             {
               key: 'ledger',
-              label: 'Ledger',
+              label: t('tabs.ledger'),
               children: isFixed ? (
                 <FixedLedgerTab partyType="Dealer" partyId={dealerId} />
               ) : (

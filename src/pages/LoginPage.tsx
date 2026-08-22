@@ -1,6 +1,7 @@
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Form, Input, Typography } from 'antd';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import BrandLogo from '../components/common/BrandLogo';
@@ -8,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { homePathForRole } from '../utils/homePath';
 
 export default function LoginPage() {
+  const { t } = useTranslation();
   const { login, user } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
@@ -43,22 +45,22 @@ export default function LoginPage() {
         <Form layout="vertical" onFinish={onFinish} requiredMark={false} autoComplete="off">
           <Form.Item
             name="username"
-            label="Username"
-            rules={[{ required: true, message: 'Username is required.' }]}
+            label={t('auth.username')}
+            rules={[{ required: true, message: t('auth.usernameRequired') }]}
           >
             <Input prefix={<UserOutlined />} placeholder="admin or INV-0001" size="large" />
           </Form.Item>
 
           <Form.Item
             name="password"
-            label="Password"
-            rules={[{ required: true, message: 'Password is required.' }]}
+            label={t('auth.password')}
+            rules={[{ required: true, message: t('auth.passwordRequired') }]}
           >
             <Input.Password prefix={<LockOutlined />} placeholder="••••••••" size="large" />
           </Form.Item>
 
           <Button type="primary" htmlType="submit" size="large" block loading={submitting}>
-            Sign in
+            {t('auth.signIn')}
           </Button>
         </Form>
 

@@ -6,6 +6,7 @@ import { downloadFile, errorMessage } from '../../api/client';
 import { useLedger } from '../../api/hooks';
 import type { LedgerEntry } from '../../types';
 import { apiDate, date, money } from '../../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Investment: 'blue',
@@ -14,6 +15,7 @@ const TYPE_COLOR: Record<string, string> = {
 };
 
 export default function LedgerTab({ investorId }: { investorId: number }) {
+  const { t } = useTranslation();
   const { data, isLoading } = useLedger(investorId);
   const [range, setRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([dayjs().startOf('year'), dayjs()]);
 
@@ -46,18 +48,18 @@ export default function LedgerTab({ investorId }: { investorId: number }) {
       <Row gutter={[16, 16]}>
         <Col xs={24} md={8}>
           <Card>
-            <Statistic title="Current principal" value={money(data.currentPrincipal)} prefix="PKR" />
+            <Statistic title={t('finance.totalInvestment')} value={money(data.currentPrincipal)} prefix="PKR" />
           </Card>
         </Col>
         <Col xs={24} md={8}>
           <Card>
-            <Statistic title="Outstanding profit" value={money(data.outstandingProfit)} prefix="PKR" />
+            <Statistic title={t('finance.totalProfit')} value={money(data.outstandingProfit)} prefix="PKR" />
           </Card>
         </Col>
         <Col xs={24} md={8}>
           <Card>
             <Statistic
-              title="Total liability"
+              title={t('dashboard.investmentPlusProfit')}
               value={money(data.totalLiability)}
               prefix="PKR"
               valueStyle={{ color: '#FE9F43' }}
@@ -67,17 +69,17 @@ export default function LedgerTab({ investorId }: { investorId: number }) {
       </Row>
 
       <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} style={{ marginTop: 16 }}>
-        <Descriptions.Item label="First investment">{date(data.firstInvestmentDate)}</Descriptions.Item>
-        <Descriptions.Item label="As of">{date(data.asOf)}</Descriptions.Item>
-        <Descriptions.Item label="Initial deposit">{money(data.initialDeposit)}</Descriptions.Item>
-        <Descriptions.Item label="Additional deposits">{money(data.additionalDeposits)}</Descriptions.Item>
-        <Descriptions.Item label="Total deposited">{money(data.totalDeposited)}</Descriptions.Item>
-        <Descriptions.Item label="Total withdrawn">{money(data.totalWithdrawn)}</Descriptions.Item>
-        <Descriptions.Item label="Total accrued profit">{money(data.totalAccruedProfit)}</Descriptions.Item>
+        <Descriptions.Item label={t('dashboard.firstInvestment')}>{date(data.firstInvestmentDate)}</Descriptions.Item>
+        <Descriptions.Item label={t('table.asOf')}>{date(data.asOf)}</Descriptions.Item>
+        <Descriptions.Item label={t('dashboard.initialDeposit')}>{money(data.initialDeposit)}</Descriptions.Item>
+        <Descriptions.Item label={t('dashboard.additionalDeposits')}>{money(data.additionalDeposits)}</Descriptions.Item>
+        <Descriptions.Item label={t('dashboard.totalDeposited')}>{money(data.totalDeposited)}</Descriptions.Item>
+        <Descriptions.Item label={t('finance.totalWithdrawn')}>{money(data.totalWithdrawn)}</Descriptions.Item>
+        <Descriptions.Item label={t('finance.totalProfit')}>{money(data.totalAccruedProfit)}</Descriptions.Item>
         <Descriptions.Item label="Total paid profit">{money(data.totalPaidProfit)}</Descriptions.Item>
       </Descriptions>
 
-      <Card title="Transactions" size="small" style={{ marginTop: 16 }}>
+      <Card title={t('table.transactions')} size="small" style={{ marginTop: 16 }}>
         <Table<LedgerEntry>
           rowKey={(row, index) => `${row.date}-${row.type}-${index}`}
           size="small"
@@ -85,16 +87,16 @@ export default function LedgerTab({ investorId }: { investorId: number }) {
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 25, showSizeChanger: true }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{value}</Tag>,
             },
-            { title: 'Description', dataIndex: 'description' },
-            { title: 'Debit', dataIndex: 'debit', align: 'right', render: (v: number) => (v ? money(v) : '—') },
-            { title: 'Credit', dataIndex: 'credit', align: 'right', render: (v: number) => (v ? money(v) : '—') },
-            { title: 'Principal', dataIndex: 'runningPrincipal', align: 'right', render: money },
+            { title: t('party.description'), dataIndex: 'description' },
+            { title: t('table.debit'), dataIndex: 'debit', align: 'right', render: (v: number) => (v ? money(v) : '—') },
+            { title: t('table.credit'), dataIndex: 'credit', align: 'right', render: (v: number) => (v ? money(v) : '—') },
+            { title: 'Investment', dataIndex: 'runningPrincipal', align: 'right', render: money },
           ]}
         />
       </Card>

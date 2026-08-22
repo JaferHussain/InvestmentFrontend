@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * The MOIZ brand mark, used in the sidebar rail and on the login card.
@@ -25,11 +25,21 @@ interface Props {
 export default function BrandLogo({ height }: Props) {
   const [failed, setFailed] = useState(false);
 
+  // A failed load used to latch forever: one transient miss (a cold cache, a slow first paint on
+  // the Urdu switch) left the "IMS" lettermark in place for the rest of the session even though the
+  // file was there. Retrying on the next mount and on re-render clears that.
+  useEffect(() => {
+    if (!failed) return;
+    const retry = window.setTimeout(() => setFailed(false), 1500);
+    return () => window.clearTimeout(retry);
+  }, [failed]);
+
   if (failed) {
     const fallbackSize = height ?? 40;
     return (
       <span
         className="app-brand-mark"
+      data-no-translate
         style={{ minWidth: fallbackSize, height: fallbackSize, fontSize: Math.round(fallbackSize * 0.4) }}
       >
         IMS
@@ -40,6 +50,7 @@ export default function BrandLogo({ height }: Props) {
   return (
     <img
       className="brand-logo"
+      data-no-translate
       src={LOGO_SRC}
       alt="MOIZ Mobile & Corporation"
       onError={() => setFailed(true)}

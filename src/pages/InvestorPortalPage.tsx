@@ -11,6 +11,8 @@ import ProfitTab from '../components/investor/ProfitTab';
 import WithdrawalsTab from '../components/investor/WithdrawalsTab';
 import { useInvestor } from '../api/hooks';
 import { useAuth } from '../context/AuthContext';
+import { useTabHistory } from '../utils/useTabHistory';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Read-only portfolio view for investor-role logins. The write buttons inside the shared tabs are
@@ -21,6 +23,8 @@ import { useAuth } from '../context/AuthContext';
  * rather than the same figures scattered across four tabs.
  */
 export default function InvestorPortalPage() {
+  const { t } = useTranslation();
+  const tabs = useTabHistory('overview');
   const { user } = useAuth();
   const investorId = user?.investorId ?? 0;
   const { data: investor } = useInvestor(investorId);
@@ -36,11 +40,12 @@ export default function InvestorPortalPage() {
 
       <Card>
         <Tabs
-          defaultActiveKey="overview"
+          activeKey={tabs.activeKey}
+          onChange={tabs.onChange}
           items={[
             {
               key: 'overview',
-              label: 'Overview',
+              label: t('tabs.overview'),
               children: isFixed ? (
                 <FixedDashboard partyType="Investor" partyId={investorId} />
               ) : (
@@ -49,7 +54,7 @@ export default function InvestorPortalPage() {
             },
             {
               key: 'ledger',
-              label: 'Ledger',
+              label: t('tabs.ledger'),
               children: isFixed ? (
                 <FixedLedgerTab partyType="Investor" partyId={investorId} />
               ) : (
@@ -65,16 +70,16 @@ export default function InvestorPortalPage() {
                   },
                   {
                     key: 'withdrawals',
-                    label: 'Withdrawals',
+                    label: t('tabs.withdrawals'),
                     children: <FixedWithdrawalsTab partyType="Investor" partyId={investorId} canWrite={false} />,
                   },
                 ]
               : [
                   { key: 'investments', label: 'My investments', children: <InvestmentsTab investorId={investorId} /> },
-                  { key: 'profit', label: 'Profit', children: <ProfitTab investorId={investorId} /> },
-                  { key: 'withdrawals', label: 'Withdrawals', children: <WithdrawalsTab investorId={investorId} /> },
+                  { key: 'profit', label: t('tabs.profit'), children: <ProfitTab investorId={investorId} /> },
+                  { key: 'withdrawals', label: t('tabs.withdrawals'), children: <WithdrawalsTab investorId={investorId} /> },
                 ]),
-            { key: 'profile', label: 'Profile', children: <ProfileTab investorId={investorId} /> },
+            { key: 'profile', label: t('tabs.profile'), children: <ProfileTab investorId={investorId} /> },
           ]}
         />
       </Card>

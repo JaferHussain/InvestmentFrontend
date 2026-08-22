@@ -4,6 +4,7 @@ import { errorMessage } from '../api/client';
 import { useDealerDashboardSummary } from '../api/hooks';
 import type { RecentTransaction } from '../types';
 import { date, money } from '../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Investment: 'blue',
@@ -16,18 +17,19 @@ const TYPE_COLOR: Record<string, string> = {
  * kept as its own page the same way that dashboard is separate from the Investors list.
  */
 export default function DealerDashboardPage() {
+  const { t } = useTranslation();
   const { data: summary, isLoading, error } = useDealerDashboardSummary();
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
   if (isLoading || !summary) return <Skeleton active paragraph={{ rows: 8 }} />;
 
   const kpis = [
-    { title: 'Total dealers', value: summary.totalDealers, suffix: `/ ${summary.activeDealers} active` },
-    { title: 'Total capital', value: money(summary.totalCapital), prefix: 'PKR' },
+    { title: 'Total investment accounts', value: summary.totalDealers, suffix: `/ ${summary.activeDealers} active` },
+    { title: t('finance.totalInvestment'), value: money(summary.totalCapital), prefix: 'PKR' },
     { title: "Today's due profit", value: money(summary.todayDueProfit), prefix: 'PKR' },
     { title: 'Received this month', value: money(summary.thisMonthReceivedProfit), prefix: 'PKR' },
-    { title: 'Outstanding profit', value: money(summary.outstandingProfit), prefix: 'PKR' },
-    { title: 'Capital + liabilities', value: money(summary.totalCapitalPlusLiabilities), prefix: 'PKR' },
+    { title: t('finance.totalProfit'), value: money(summary.outstandingProfit), prefix: 'PKR' },
+    { title: t('dashboard.investmentPlusDebt'), value: money(summary.totalCapitalPlusLiabilities), prefix: 'PKR' },
   ];
 
   return (
@@ -74,7 +76,7 @@ export default function DealerDashboardPage() {
         </div>
       </Card>
 
-      <Card title="Recent transactions" style={{ marginTop: 16 }}>
+      <Card title={t('party.recentTransactions')} style={{ marginTop: 16 }}>
         <Table<RecentTransaction>
           dataSource={summary.recentTransactions}
           rowKey={(row, index) => `${row.investorCode}-${row.date}-${index}`}
@@ -82,15 +84,14 @@ export default function DealerDashboardPage() {
           size="small"
           scroll={{ x: 'max-content' }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{value}</Tag>,
             },
-            { title: 'Code', dataIndex: 'investorCode' },
-            { title: 'Dealer', dataIndex: 'investorName' },
-            { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
+            { title: 'My investment', dataIndex: 'investorName' },
+            { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
           ]}
         />
       </Card>

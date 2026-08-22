@@ -202,6 +202,7 @@ export const useAddInvestment = (id: number) => {
       profitRate: number;
       investmentDate: string;
       notes?: string;
+      paymentMethod?: string;
       transactionImage?: File | null;
     }) => {
       const form = new FormData();
@@ -209,6 +210,7 @@ export const useAddInvestment = (id: number) => {
       form.append('profitRate', String(input.profitRate));
       form.append('investmentDate', input.investmentDate);
       if (input.notes) form.append('notes', input.notes);
+      if (input.paymentMethod) form.append('paymentMethod', input.paymentMethod);
       if (input.transactionImage) form.append('transactionImage', input.transactionImage);
 
       // Let the browser set the multipart boundary — overriding Content-Type breaks the upload.
@@ -251,6 +253,7 @@ export const useAddWithdrawal = (id: number) => {
       amount: number;
       withdrawalDate: string;
       reason?: string;
+      paymentMethod?: string;
       transactionImage?: File | null;
     }) => {
       const form = new FormData();
@@ -258,6 +261,7 @@ export const useAddWithdrawal = (id: number) => {
       form.append('amount', String(input.amount));
       form.append('withdrawalDate', input.withdrawalDate);
       if (input.reason) form.append('reason', input.reason);
+      if (input.paymentMethod) form.append('paymentMethod', input.paymentMethod);
       if (input.transactionImage) form.append('transactionImage', input.transactionImage);
 
       const { data } = await api.post<Withdrawal>(`/investors/${id}/withdrawals`, form, {
@@ -892,3 +896,69 @@ export async function fetchFixedWithdrawalImageUrl(
   );
   return URL.createObjectURL(response.data as Blob);
 }
+
+// ---------- attach proof after the fact (percentage-based rows) ----------
+//
+// The create endpoints take the image inline; these cover rows that were saved without one, so a
+// Receipts row can be completed later. The API refuses to overwrite an existing proof.
+
+const uploadProof = async (url: string, file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  // Let the browser set the multipart boundary — overriding Content-Type breaks the upload.
+  await api.post(url, form, { headers: { 'Content-Type': undefined } });
+};
+
+export const useUploadInvestmentImage = (investorId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ investmentId, file }: { investmentId: number; file: File }) =>
+      uploadProof(`/investors/${investorId}/investments/${investmentId}/transaction-image`, file),
+    onSuccess: () => invalidateInvestorData(qc, investorId),
+  });
+};
+
+export const useUploadWithdrawalImage = (investorId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ withdrawalId, file }: { withdrawalId: number; file: File }) =>
+      uploadProof(`/investors/${investorId}/withdrawals/${withdrawalId}/transaction-image`, file),
+    onSuccess: () => invalidateInvestorData(qc, investorId),
+  });
+};
+
+export const useUploadProfitPaymentImage = (investorId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ paymentId, file }: { paymentId: number; file: File }) =>
+      uploadProof(`/investors/${investorId}/profit-payments/${paymentId}/transaction-image`, file),
+    onSuccess: () => invalidateInvestorData(qc, investorId),
+  });
+};
+
+export const useUploadDealerPlacementImage = (dealerId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ placementId, file }: { placementId: number; file: File }) =>
+      uploadProof(`/dealers/${dealerId}/placements/${placementId}/transaction-image`, file),
+    onSuccess: () => invalidateDealer(qc, dealerId),
+  });
+};
+
+export const useUploadDealerReturnImage = (dealerId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ returnId, file }: { returnId: number; file: File }) =>
+      uploadProof(`/dealers/${dealerId}/returns/${returnId}/transaction-image`, file),
+    onSuccess: () => invalidateDealer(qc, dealerId),
+  });
+};
+
+export const useUploadDealerReceiptImage = (dealerId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ receiptId, file }: { receiptId: number; file: File }) =>
+      uploadProof(`/dealers/${dealerId}/receipts/${receiptId}/transaction-image`, file),
+    onSuccess: () => invalidateDealer(qc, dealerId),
+  });
+};

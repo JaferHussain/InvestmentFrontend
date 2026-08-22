@@ -5,16 +5,18 @@ import { useState } from 'react';
 import { downloadFile, errorMessage } from '../api/client';
 import { useInvestors } from '../api/hooks';
 import { apiDate } from '../utils/format';
+import { useTranslation } from 'react-i18next';
 
 type ReportType = 'investor-statement' | 'profit' | 'outstanding-profit' | 'daily' | 'monthly' | 'yearly';
 
-const REPORTS: { value: ReportType; label: string }[] = [
-  { value: 'investor-statement', label: 'Investor statement' },
-  { value: 'profit', label: 'Profit report' },
-  { value: 'outstanding-profit', label: 'Outstanding profit' },
-  { value: 'daily', label: 'Daily report' },
-  { value: 'monthly', label: 'Monthly report' },
-  { value: 'yearly', label: 'Yearly report' },
+/** Labels are translation keys, resolved at render — module scope has no access to the hook. */
+const REPORTS: { value: ReportType; labelKey: string }[] = [
+  { value: 'investor-statement', labelKey: 'reports.investorStatement' },
+  { value: 'profit', labelKey: 'reports.profit' },
+  { value: 'outstanding-profit', labelKey: 'reports.outstandingProfit' },
+  { value: 'daily', labelKey: 'reports.daily' },
+  { value: 'monthly', labelKey: 'reports.monthly' },
+  { value: 'yearly', labelKey: 'reports.yearly' },
 ];
 
 interface FormValues {
@@ -28,6 +30,7 @@ interface FormValues {
 }
 
 export default function ReportsPage() {
+  const { t } = useTranslation();
   const [form] = Form.useForm<FormValues>();
   const [type, setType] = useState<ReportType>('investor-statement');
   const [downloading, setDownloading] = useState(false);
@@ -67,7 +70,10 @@ export default function ReportsPage() {
           }}
         >
           <Form.Item name="type" label="Report type" rules={[{ required: true }]}>
-            <Select options={REPORTS} onChange={setType} />
+            <Select
+              options={REPORTS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+              onChange={setType}
+            />
           </Form.Item>
 
           {type === 'investor-statement' && (
@@ -92,7 +98,7 @@ export default function ReportsPage() {
           )}
 
           {type === 'daily' && (
-            <Form.Item name="day" label="Date" rules={[{ required: true }]}>
+            <Form.Item name="day" label={t('common.date')} rules={[{ required: true }]}>
               <DatePicker style={{ width: '100%' }} />
             </Form.Item>
           )}

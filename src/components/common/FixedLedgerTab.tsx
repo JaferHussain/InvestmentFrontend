@@ -4,6 +4,7 @@ import { downloadFile, errorMessage } from '../../api/client';
 import { useFixedAccount } from '../../api/hooks';
 import type { FixedLedgerEntry, PartyType } from '../../types';
 import { date, money } from '../../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Investment: 'blue',
@@ -21,6 +22,7 @@ interface Props {
  * agreed total being drawn down rather than capital plus accruing profit.
  */
 export default function FixedLedgerTab({ partyType, partyId }: Props) {
+  const { t } = useTranslation();
   const { data: account, isLoading, error } = useFixedAccount(partyType, partyId);
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
@@ -50,18 +52,18 @@ export default function FixedLedgerTab({ partyType, partyId }: Props) {
       <Row gutter={[16, 16]}>
         <Col xs={24} md={8}>
           <Card>
-            <Statistic title="Total invested" value={money(account.totalInvested)} prefix="PKR" />
+            <Statistic title={t('finance.totalInvestment')} value={money(account.totalInvested)} prefix="PKR" />
           </Card>
         </Col>
         <Col xs={24} md={8}>
           <Card>
-            <Statistic title="Total return agreed" value={money(account.totalReturnAgreed)} prefix="PKR" />
+            <Statistic title={t('finance.totalReturnAgreed')} value={money(account.totalReturnAgreed)} prefix="PKR" />
           </Card>
         </Col>
         <Col xs={24} md={8}>
           <Card>
             <Statistic
-              title="Remaining to return"
+              title="Total payable amount"
               value={money(account.totalRemaining)}
               prefix="PKR"
               valueStyle={{ color: account.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
@@ -72,14 +74,14 @@ export default function FixedLedgerTab({ partyType, partyId }: Props) {
 
       <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} style={{ marginTop: 16 }}>
         <Descriptions.Item label="Total profit agreed">{money(account.totalProfit)}</Descriptions.Item>
-        <Descriptions.Item label="Total withdrawn">{money(account.totalWithdrawn)}</Descriptions.Item>
+        <Descriptions.Item label={t('finance.totalWithdrawn')}>{money(account.totalWithdrawn)}</Descriptions.Item>
         <Descriptions.Item label="Investments on record">{account.investments.length}</Descriptions.Item>
         <Descriptions.Item label="Next due">
           {account.nextDueDate ? date(account.nextDueDate) : '—'}
         </Descriptions.Item>
       </Descriptions>
 
-      <Card title="Transactions" size="small" style={{ marginTop: 16 }}>
+      <Card title={t('table.transactions')} size="small" style={{ marginTop: 16 }}>
         <Table<FixedLedgerEntry>
           rowKey={(row) => `${row.type}-${row.refId}`}
           size="small"
@@ -87,33 +89,33 @@ export default function FixedLedgerTab({ partyType, partyId }: Props) {
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 25, showSizeChanger: true }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (v: string) => <Tag color={TYPE_COLOR[v] ?? 'default'}>{v}</Tag>,
             },
-            { title: 'Description', dataIndex: 'description' },
+            { title: t('party.description'), dataIndex: 'description' },
             {
-              title: 'Invested',
+              title: 'Investment',
               dataIndex: 'invested',
               align: 'right',
               render: (v: number) => (v ? money(v) : '—'),
             },
             {
-              title: 'Return agreed',
+              title: 'Return Agreed Amount',
               dataIndex: 'returnAgreed',
               align: 'right',
               render: (v: number) => (v ? money(v) : '—'),
             },
             {
-              title: 'Withdrawn',
+              title: t('finance.withdrawn'),
               dataIndex: 'withdrawn',
               align: 'right',
               render: (v: number) => (v ? money(v) : '—'),
             },
             {
-              title: 'Remaining',
+              title: t('finance.remaining'),
               dataIndex: 'remainingAfter',
               align: 'right',
               render: (v: number) => <strong>{money(v)}</strong>,

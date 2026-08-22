@@ -12,6 +12,7 @@ import {
 import type { PartyType } from '../../types';
 import { date, money } from '../../utils/format';
 import TransactionImageLink from '../investor/TransactionImageLink';
+import { useTranslation } from 'react-i18next';
 
 interface ReceiptRow {
   key: string;
@@ -37,6 +38,7 @@ interface Props {
 
 /** Every fixed-return transaction PDF in one place — mirrors the percentage Receipts tab. */
 export default function FixedReceiptsTab({ partyType, partyId }: Props) {
+  const { t } = useTranslation();
   const { data: account, isLoading, error } = useFixedAccount(partyType, partyId);
   const uploadInvestmentImage = useUploadFixedInvestmentImage(partyType, partyId);
   const uploadWithdrawalImage = useUploadFixedWithdrawalImage(partyType, partyId);
@@ -90,14 +92,14 @@ export default function FixedReceiptsTab({ partyType, partyId }: Props) {
       scroll={{ x: 'max-content' }}
       locale={{ emptyText: 'No transactions yet' }}
       columns={[
-        { title: 'Date', dataIndex: 'date', render: date },
+        { title: t('common.date'), dataIndex: 'date', render: date },
         {
-          title: 'Type',
+          title: t('common.type'),
           dataIndex: 'type',
           render: (value: ReceiptRow['type']) => <Tag color={TYPE_COLOR[value]}>{value}</Tag>,
         },
-        { title: 'Receipt no', dataIndex: 'reference' },
-        { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
+        { title: t('finance.receiptNo'), dataIndex: 'reference' },
+        { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
         {
           title: 'Download',
           render: (_, row) => (
@@ -112,7 +114,7 @@ export default function FixedReceiptsTab({ partyType, partyId }: Props) {
           ),
         },
         {
-          title: 'Transaction proof',
+          title: t('finance.transactionProof'),
           render: (_, row) =>
             row.hasTransactionImage ? (
               <TransactionImageLink

@@ -5,6 +5,7 @@ import { errorMessage } from '../api/client';
 import { useCreateUser, useUpdateUser, useUsers } from '../api/hooks';
 import type { Role, User } from '../types';
 import { dateTime } from '../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const ASSIGNABLE: Role[] = ['Admin', 'Accountant', 'Viewer'];
 
@@ -16,6 +17,7 @@ const ROLE_COLOR: Record<string, string> = {
 };
 
 export default function UsersPage() {
+  const { t } = useTranslation();
   const { data, isLoading } = useUsers();
   const [editing, setEditing] = useState<User | null>(null);
   const [creating, setCreating] = useState(false);
@@ -38,10 +40,10 @@ export default function UsersPage() {
           dataSource={data ?? []}
           scroll={{ x: 'max-content' }}
           columns={[
-            { title: 'Username', dataIndex: 'username' },
-            { title: 'Full name', dataIndex: 'fullName' },
+            { title: t('table.username'), dataIndex: 'username' },
+            { title: t('party.fullName'), dataIndex: 'fullName' },
             {
-              title: 'Role',
+              title: t('table.role'),
               dataIndex: 'role',
               render: (value: string) => <Tag color={ROLE_COLOR[value] ?? 'default'}>{value}</Tag>,
             },
@@ -50,9 +52,9 @@ export default function UsersPage() {
               dataIndex: 'isActive',
               render: (value: boolean) => <Switch checked={value} disabled size="small" />,
             },
-            { title: 'Created', dataIndex: 'createdAt', render: dateTime },
+            { title: t('table.created'), dataIndex: 'createdAt', render: dateTime },
             {
-              title: 'Actions',
+              title: t('table.actions'),
               render: (_, row) => (
                 <Button type="link" size="small" onClick={() => setEditing(row)}>
                   Edit
@@ -70,6 +72,7 @@ export default function UsersPage() {
 }
 
 function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const create = useCreateUser();
 
@@ -86,7 +89,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
 
   return (
     <Modal
-      title="Add staff user"
+      title={t('forms.addStaffUser')}
       open={open}
       onCancel={onClose}
       onOk={() => form.submit()}
@@ -96,7 +99,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
       <Form form={form} layout="vertical" onFinish={onFinish} preserve={false} initialValues={{ role: 'Viewer' }}>
         <Form.Item
           name="username"
-          label="Username"
+          label={t('table.username')}
           rules={[
             { required: true },
             { min: 3 },
@@ -108,10 +111,10 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
         <Form.Item name="password" label="Password" rules={[{ required: true }, { min: 8 }]}>
           <Input.Password />
         </Form.Item>
-        <Form.Item name="fullName" label="Full name" rules={[{ required: true }]}>
+        <Form.Item name="fullName" label={t('party.fullName')} rules={[{ required: true }]}>
           <Input />
         </Form.Item>
-        <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+        <Form.Item name="role" label={t('table.role')} rules={[{ required: true }]}>
           <Select options={ASSIGNABLE.map((r) => ({ value: r, label: r }))} />
         </Form.Item>
       </Form>
@@ -120,6 +123,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 function EditUserModal({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const update = useUpdateUser();
 
@@ -150,16 +154,16 @@ function EditUserModal({ user, onClose }: { user: User | null; onClose: () => vo
         preserve={false}
         initialValues={user ? { fullName: user.fullName, role: user.role, isActive: user.isActive } : undefined}
       >
-        <Form.Item name="fullName" label="Full name" rules={[{ required: true }]}>
+        <Form.Item name="fullName" label={t('party.fullName')} rules={[{ required: true }]}>
           <Input />
         </Form.Item>
-        <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+        <Form.Item name="role" label={t('table.role')} rules={[{ required: true }]}>
           <Select options={ASSIGNABLE.map((r) => ({ value: r, label: r }))} />
         </Form.Item>
         <Form.Item name="isActive" label="Active" valuePropName="checked">
           <Switch />
         </Form.Item>
-        <Form.Item name="password" label="New password (leave blank to keep)" rules={[{ min: 8 }]}>
+        <Form.Item name="password" label={t('forms.newPasswordBlank')} rules={[{ min: 8 }]}>
           <Input.Password />
         </Form.Item>
       </Form>

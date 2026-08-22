@@ -1,6 +1,7 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Button, Card, Space, Switch, Tabs, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTabHistory } from '../utils/useTabHistory';
 import { errorMessage } from '../api/client';
 import { useInvestor, useUpdateInvestorStatus } from '../api/hooks';
 import FixedInvestmentsTab from '../components/common/FixedInvestmentsTab';
@@ -17,8 +18,11 @@ import ProfitTab from '../components/investor/ProfitTab';
 import ReceiptsTab from '../components/investor/ReceiptsTab';
 import WithdrawalsTab from '../components/investor/WithdrawalsTab';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 export default function InvestorDetailPage() {
+  const { t } = useTranslation();
+  const tabs = useTabHistory('profile');
   const { id } = useParams<{ id: string }>();
   const investorId = Number(id);
   const navigate = useNavigate();
@@ -41,11 +45,11 @@ export default function InvestorDetailPage() {
     <>
       <Space style={{ marginBottom: 16, flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/investors')}>
-            Back
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(-1)}>
+            {t('common.back')}
           </Button>
           <Typography.Title level={4} style={{ margin: 0 }}>
-            {data ? `${data.investorCode} — ${data.fullName}` : 'Investor'}
+            <span data-no-translate>{data ? `${data.investorCode} — ${data.fullName}` : ''}</span>
           </Typography.Title>
           {data && <Tag color={data.status === 'Active' ? 'green' : 'default'}>{data.status}</Tag>}
         </Space>
@@ -54,7 +58,7 @@ export default function InvestorDetailPage() {
           {contact.ready && (
             <QuickShareButton
               variant="default"
-              label="Send account details"
+              label={t('page.sendAccountDetails')}
               phone={contact.phone}
               recipientName={contact.name}
               message={accountOpenedMessage(contact)}
@@ -62,7 +66,7 @@ export default function InvestorDetailPage() {
           )}
           {hasRole('Admin') && data && (
             <>
-              <span>Active</span>
+              <span>{t('common.active')}</span>
               <Switch checked={data.status === 'Active'} loading={updateStatus.isPending} onChange={toggleStatus} />
             </>
           )}
@@ -71,40 +75,41 @@ export default function InvestorDetailPage() {
 
       <Card>
         <Tabs
-          defaultActiveKey="profile"
+          activeKey={tabs.activeKey}
+          onChange={tabs.onChange}
           items={[
-            { key: 'profile', label: 'Profile', children: <ProfileTab investorId={investorId} /> },
+            { key: 'profile', label: t('tabs.profile'), children: <ProfileTab investorId={investorId} /> },
             // A fixed-return account has no rate and no accrued profit, so the percentage tabs
             // would show nothing meaningful — it gets its own Investments/Withdrawals pair.
             ...(isFixed
               ? [
                   {
                     key: 'investments',
-                    label: 'Investments',
+                    label: t('tabs.investments'),
                     children: <FixedInvestmentsTab partyType="Investor" partyId={investorId} canWrite={canWrite} />,
                   },
                   {
                     key: 'withdrawals',
-                    label: 'Withdrawals',
+                    label: t('tabs.withdrawals'),
                     children: <FixedWithdrawalsTab partyType="Investor" partyId={investorId} canWrite={canWrite} />,
                   },
                   {
                     key: 'ledger',
-                    label: 'Ledger',
+                    label: t('tabs.ledger'),
                     children: <FixedLedgerTab partyType="Investor" partyId={investorId} />,
                   },
                   {
                     key: 'receipts',
-                    label: 'Receipts',
+                    label: t('tabs.receipts'),
                     children: <FixedReceiptsTab partyType="Investor" partyId={investorId} />,
                   },
                 ]
               : [
-                  { key: 'investments', label: 'Investments', children: <InvestmentsTab investorId={investorId} /> },
-                  { key: 'profit', label: 'Profit', children: <ProfitTab investorId={investorId} /> },
-                  { key: 'withdrawals', label: 'Withdrawals', children: <WithdrawalsTab investorId={investorId} /> },
-                  { key: 'ledger', label: 'Ledger', children: <LedgerTab investorId={investorId} /> },
-                  { key: 'receipts', label: 'Receipts', children: <ReceiptsTab investorId={investorId} /> },
+                  { key: 'investments', label: t('tabs.investments'), children: <InvestmentsTab investorId={investorId} /> },
+                  { key: 'profit', label: t('tabs.profit'), children: <ProfitTab investorId={investorId} /> },
+                  { key: 'withdrawals', label: t('tabs.withdrawals'), children: <WithdrawalsTab investorId={investorId} /> },
+                  { key: 'ledger', label: t('tabs.ledger'), children: <LedgerTab investorId={investorId} /> },
+                  { key: 'receipts', label: t('tabs.receipts'), children: <ReceiptsTab investorId={investorId} /> },
                 ]),
           ]}
         />

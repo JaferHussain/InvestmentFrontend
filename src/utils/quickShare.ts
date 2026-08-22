@@ -60,7 +60,13 @@ export const loginLink = () => `${window.location.origin}/login`;
 // Plain text, composed here rather than on the server: these go out through the admin's own apps,
 // so there is no Meta template to match and the admin can edit any of it before sending.
 
-const COMPANY = 'Rana Asif Ali Investments';
+/** Signature block closing every official message. */
+const COMPANY = [
+  'Moiz Mobile & Corporation',
+  'Danwran (Lodhran)',
+  'Rana Asif Ali',
+  '0300-8694092 | 0300-7194095',
+].join('\n');
 
 /** Drops any line whose value is missing, so a blank CNIC never prints as "CNIC: —". */
 function lines(...rows: (string | null | false | undefined)[]): string[] {
@@ -70,58 +76,73 @@ function lines(...rows: (string | null | false | undefined)[]): string[] {
 const dealTypeLabel = (dealType: string) =>
   dealType === 'FixedReturn' ? 'Fixed return' : 'Monthly % based';
 
-/** The account-holder block quoted at the top of every official message. */
-function partyBlock(c: PartyContact): string[] {
+/**
+ * The account block. Deliberately just the identifiers and the as-of date: percentage profit
+ * accrues daily, so a position quoted without a date stops being true the next morning.
+ */
+function accountBlock(c: PartyContact, asOf: string): string[] {
   return lines(
-    `Name: ${c.name}`,
-    c.fatherName && `Father's name: ${c.fatherName}`,
-    `${c.partyType === 'Investor' ? 'Investor' : 'Dealer'} code: ${c.code}`,
-    c.cnic && `CNIC: ${c.cnic}`,
-    c.phone && `Mobile: ${c.phone}`,
+    '*ACCOUNT*',
     `Account type: ${dealTypeLabel(c.dealType)}`,
+    `As of: ${fmtDate(asOf)}`,
   );
 }
 
-/** The current position block — worded for whichever model the account runs on. */
+/**
+ * The four-line position, one variant per (direction × model). The shape is identical in all four
+ * — capital, what is owed, what has moved, what is left — so only the verb changes with direction:
+ * paid/payable for money taken IN from an investor, received/receivable for money placed OUT.
+ *
+ * Line 4 always equals line 2 minus line 3; keeping that true is what makes the message checkable.
+ */
 function positionBlock(c: PartyContact): string[] {
+  const isOut = c.partyType === 'Dealer';
+
   if (c.dealType === 'FixedReturn') {
+    // The agreed sum coming back is capital plus the fixed profit on it.
+    const payable = c.currentPrincipal + c.outstandingProfit;
     return lines(
-      `Total invested: PKR ${money(c.currentPrincipal)}`,
-      `Agreed profit: PKR ${money(c.outstandingProfit)}`,
-      `Received so far: PKR ${money(c.paidProfit)}`,
-      c.fixedRemaining !== null && `Remaining to receive: PKR ${money(c.fixedRemaining)}`,
+      `Total investment: PKR ${money(c.currentPrincipal)}`,
+      `Total ${isOut ? 'receivable' : 'payable'} with profit: PKR ${money(payable)}`,
+      `Total ${isOut ? 'received' : 'paid'} (to date): PKR ${money(c.paidProfit)}`,
+      c.fixedRemaining !== null &&
+        `Remaining ${isOut ? 'receivable' : 'payable'}: PKR ${money(c.fixedRemaining)}`,
     );
   }
 
+  // Percentage: profit earned to date is what has been settled plus what is still outstanding.
+  const totalProfit = c.paidProfit + c.outstandingProfit;
   return lines(
-    `Current investment: PKR ${money(c.currentPrincipal)}`,
-    `Profit paid to date: PKR ${money(c.paidProfit)}`,
-    `Outstanding profit: PKR ${money(c.outstandingProfit)}`,
+    `Total investment: PKR ${money(c.currentPrincipal)}`,
+    `Total profit (to date): PKR ${money(totalProfit)}`,
+    `Profit ${isOut ? 'received' : 'paid'} (to date): PKR ${money(c.paidProfit)}`,
+    `Profit remaining: PKR ${money(c.outstandingProfit)}`,
   );
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Account statement — the standing position, in the format agreed for all four account kinds. */
 export function accountOpenedMessage(c: PartyContact): string {
   return [
     `Assalam-o-Alaikum ${c.name},`,
     '',
-    'Your account has been opened successfully. The details on record are:',
+    'Your investment account statement is below.',
     '',
-    ...partyBlock(c),
-    ...lines(c.memberSince && `Opened on: ${fmtDate(c.memberSince)}`),
+    ...accountBlock(c, c.memberSince ?? today()),
     '',
-    'ACCOUNT POSITION',
+    '*POSITION*',
     ...positionBlock(c),
     '',
-    'You can log in any time to view your statement, investments and profit:',
-    loginLink(),
+    `Full statement: ${loginLink()}`,
     '',
-    'Your password is handed over at the office — it is deliberately never sent by message.',
-    'Please contact us if any detail above is incorrect.',
+    'Your password has been shared on your WhatsApp number. Thanks',
     '',
     COMPANY,
   ].join('\n');
 }
 
+/** Transaction notification — the same POSITION block, stated as at the transaction date. */
 export function transactionMessage(
   c: PartyContact,
   eventLabel: string,
@@ -131,23 +152,21 @@ export function transactionMessage(
   return [
     `Assalam-o-Alaikum ${c.name},`,
     '',
-    `A transaction has been recorded on your account.`,
+    'A transaction has been recorded on your account.',
     '',
-    'TRANSACTION',
+    '*TRANSACTION*',
     `Type: ${eventLabel}`,
     `Amount: PKR ${money(amount)}`,
     `Date: ${fmtDate(when)}`,
     '',
-    'ACCOUNT DETAILS',
-    ...partyBlock(c),
+    ...accountBlock(c, when),
     '',
-    'ACCOUNT POSITION',
+    '*POSITION AFTER THIS TRANSACTION*',
     ...positionBlock(c),
     '',
-    'View the full statement by logging in:',
-    loginLink(),
+    `Full statement: ${loginLink()}`,
     '',
-    'Please contact us if this transaction does not look correct.',
+    'Please contact us if this does not look correct.',
     '',
     COMPANY,
   ].join('\n');

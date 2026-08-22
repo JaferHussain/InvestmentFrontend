@@ -31,16 +31,18 @@ import { apiDate, money } from '../utils/format';
 import { paymentMethodOptions } from '../utils/paymentMethods';
 import { usePasswordConfirm } from '../utils/confirmWithPassword';
 import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
+import { useTranslation } from 'react-i18next';
 
 const DEAL_TYPE_OPTIONS = [
-  { value: 'PercentageBased', label: 'Monthly % based — profit accrues daily from a rate' },
-  { value: 'FixedReturn', label: 'Fixed investment — a set amount comes back' },
+  { value: 'PercentageBased', labelKey: 'forms.percentageHint' },
+  { value: 'FixedReturn', labelKey: 'forms.fixedInvestmentHint' },
 ];
 
 const CNIC_PATTERN = /^\d{5}-?\d{7}-?\d$/;
 const MOBILE_PATTERN = /^03\d{2}-?\d{7}$/;
 
 export default function InvestorsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { canWrite } = useAuth();
   const [query, setQuery] = useState<InvestorQuery>({ page: 1, pageSize: 20, sortBy: 'created_at', sortDir: 'desc' });
@@ -129,25 +131,25 @@ export default function InvestorsPage() {
             }));
           }}
           columns={[
-            { title: 'Code', dataIndex: 'investorCode', sorter: true },
-            { title: 'Name', dataIndex: 'fullName', sorter: true },
-            { title: 'Mobile', dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
-            { title: 'CNIC', dataIndex: 'cnic', render: (v: string | null) => v ?? '—' },
+            { title: t('table.code'), dataIndex: 'investorCode', sorter: true },
+            { title: t('table.name'), dataIndex: 'fullName', sorter: true },
+            { title: t('party.mobile'), dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
+            { title: t('party.cnic'), dataIndex: 'cnic', render: (v: string | null) => v ?? '—' },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'dealType',
               render: (v: string) => (
                 <Tag color={v === 'FixedReturn' ? 'geekblue' : 'gold'}>{v === 'FixedReturn' ? 'Fixed' : '% Based'}</Tag>
               ),
             },
             {
-              title: 'Status',
+              title: t('common.status'),
               dataIndex: 'status',
               render: (value: string) => <Tag color={value === 'Active' ? 'green' : 'default'}>{value}</Tag>,
             },
-            { title: 'Total capital', dataIndex: 'totalCapital', align: 'right', sorter: true, render: money },
+            { title: t('finance.totalInvestment'), dataIndex: 'totalCapital', align: 'right', sorter: true, render: money },
             {
-              title: 'Outstanding profit',
+              title: t('finance.totalProfit'),
               dataIndex: 'outstandingProfit',
               align: 'right',
               render: (value: number) => (
@@ -155,7 +157,7 @@ export default function InvestorsPage() {
               ),
             },
             {
-              title: 'Actions',
+              title: t('table.actions'),
               render: (_, row) => (
                 <Space onClick={(e) => e.stopPropagation()}>
                   <Button type="link" size="small" onClick={() => navigate(`/investors/${row.id}`)}>
@@ -224,6 +226,7 @@ function WhatsAppNotice({ sent, status }: { sent: boolean; status: WhatsAppStatu
 }
 
 function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const createInvestor = useCreateInvestor();
   const [photo, setPhoto] = useState<File | null>(null);
@@ -317,7 +320,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
 
   return (
     <Modal
-      title="Add investor"
+      title={t('forms.addInvestor')}
       open={open}
       onCancel={onClose}
       onOk={() => form.submit()}
@@ -327,7 +330,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
       destroyOnClose
     >
       <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
-        <Form.Item name="fullName" label="Full name" rules={[{ required: true }]}>
+        <Form.Item name="fullName" label={t('party.fullName')} rules={[{ required: true }]}>
           <Input />
         </Form.Item>
         <Form.Item name="fatherName" label="Father's name" rules={[{ required: true }]}>
@@ -335,7 +338,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         </Form.Item>
         <Form.Item
           name="mobile"
-          label="Mobile"
+          label={t('party.mobile')}
           rules={[{ required: true }, { pattern: MOBILE_PATTERN, message: 'Enter an 11-digit mobile number' }]}
         >
           <Input placeholder="03001234567" />
@@ -343,20 +346,20 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         {/* CNIC can never be edited once the account exists, so it is worth getting right here. */}
         <Form.Item
           name="cnic"
-          label="CNIC"
+          label={t('party.cnic')}
           rules={[{ required: true }, { pattern: CNIC_PATTERN, message: 'Enter a 13-digit CNIC number' }]}
           help="Cannot be changed after the account is created."
         >
           <Input placeholder="3520212345671" />
         </Form.Item>
-        <Form.Item name="address" label="Address" rules={[{ required: true }]} style={{ marginTop: 16 }}>
+        <Form.Item name="address" label={t('party.address')} rules={[{ required: true }]} style={{ marginTop: 16 }}>
           <Input.TextArea rows={2} />
         </Form.Item>
-        <Form.Item name="paymentMethod" label="Payment method" rules={[{ required: true }]}>
+        <Form.Item name="paymentMethod" label={t('finance.paymentMethod')} rules={[{ required: true }]}>
           <Select placeholder="Select how money moves to and from this investor" options={paymentMethodOptions} />
         </Form.Item>
         {paymentMethod !== 'Cash' && (
-          <Form.Item name="bankAccount" label="Account / wallet number" rules={[{ required: true }]}>
+          <Form.Item name="bankAccount" label={t('finance.accountNumber')} rules={[{ required: true }]}>
             <Input placeholder="Account title, IBAN or wallet number" />
           </Form.Item>
         )}
@@ -366,28 +369,28 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         </Divider>
         <PendingDocumentPicker
           type="photo"
-          label="Profile photo"
+          label={t('forms.profilePhoto')}
           hint="JPG, PNG or WebP · max 5 MB"
           file={photo}
           onChange={setPhoto}
         />
         <PendingDocumentPicker
           type="cnic-image"
-          label="CNIC image"
+          label={t('party.cnicImage')}
           hint="JPG, PNG or WebP · max 5 MB"
           file={cnicImage}
           onChange={setCnicImage}
         />
         <PendingDocumentPicker
           type="agreement-video"
-          label="Agreement video"
+          label={t('party.agreementVideo')}
           hint={`MP4 or WebM · max ${MAX_VIDEO_SECONDS} seconds · 25 MB`}
           file={agreementVideo}
           onChange={setAgreementVideo}
         />
         <PendingDocumentPicker
           type="agreement-image"
-          label="Agreement image"
+          label={t('party.agreementImage')}
           hint="JPG, PNG or WebP · max 5 MB"
           file={agreementImage}
           onChange={setAgreementImage}
@@ -398,14 +401,14 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         </Divider>
         <Form.Item
           name="dealType"
-          label="Investment type"
+          label={t('forms.investmentType')}
           rules={[{ required: true }]}
           initialValue="PercentageBased"
           style={{ marginTop: 8 }}
         >
-          <Select options={DEAL_TYPE_OPTIONS} />
+          <Select options={DEAL_TYPE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))} />
         </Form.Item>
-        <Form.Item name="initialAmount" label="Amount" rules={[{ required: true }]}>
+        <Form.Item name="initialAmount" label={t('common.amount')} rules={[{ required: true }]}>
           <InputNumber min={0.01} style={{ width: '100%' }} />
         </Form.Item>
 
@@ -413,7 +416,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
           <>
             <Form.Item
               name="returnAmount"
-              label="Fixed return amount (PKR)"
+              label={t('forms.fixedReturnAmount')}
               rules={[
                 { required: true },
                 ({ getFieldValue }) => ({
@@ -429,7 +432,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
             </Form.Item>
             <Form.Item
               name="returnDate"
-              label="Return due on"
+              label={t('forms.returnDueOn')}
               rules={[{ required: true }]}
               help="Becomes the default date for any further investments on this account."
             >
@@ -441,16 +444,16 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
              is agreed. The tranche is then booked at 0% and accrues nothing until it is set. */
           <Form.Item
             name="initialProfitRate"
-            label="Monthly profit rate (%)"
+            label={t('finance.monthlyProfitRate')}
             help="Optional. Leave blank if the rate is not agreed yet — no profit accrues until it is set."
           >
             <InputNumber min={0.01} max={99.99} step={0.01} style={{ width: '100%' }} />
           </Form.Item>
         )}
-        <Form.Item name="initialInvestmentDate" label="Investment date" rules={[{ required: true }]}>
+        <Form.Item name="initialInvestmentDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
-        <Form.Item name="notes" label="Notes">
+        <Form.Item name="notes" label={t('common.notes')}>
           <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>
       </Form>

@@ -4,6 +4,7 @@ import { errorMessage } from '../../api/client';
 import { useFixedAccount } from '../../api/hooks';
 import type { FixedLedgerEntry, PartyType } from '../../types';
 import { date, money } from '../../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Investment: 'blue',
@@ -57,6 +58,7 @@ interface Props {
  * earning, rate) have no meaning here, so this shows the agreed total being drawn down instead.
  */
 export default function FixedDashboard({ partyType, partyId, possessive = 'My' }: Props) {
+  const { t } = useTranslation();
   const { data, isLoading, error } = useFixedAccount(partyType, partyId);
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
@@ -82,7 +84,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title={`${possessive} total invested`}
+              title={`${possessive} total investment`}
               value={money(data.totalInvested)}
               prefix="PKR"
               valueStyle={{ fontSize: 20, color: '#FE9F43' }}
@@ -96,7 +98,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Total return agreed"
+              title={t('finance.totalReturnAgreed')}
               value={money(data.totalReturnAgreed)}
               prefix="PKR"
               valueStyle={{ fontSize: 20 }}
@@ -141,7 +143,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
           <Card title={`${possessive} account`} size="small">
             <Row gutter={[8, 12]}>
               <Col span={12}>
-                <Statistic title="Total invested" value={money(data.totalInvested)} valueStyle={{ fontSize: 16 }} />
+                <Statistic title={t('finance.totalInvestment')} value={money(data.totalInvested)} valueStyle={{ fontSize: 16 }} />
               </Col>
               <Col span={12}>
                 <Statistic title="Profit agreed" value={money(data.totalProfit)} valueStyle={{ fontSize: 16 }} />
@@ -175,7 +177,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
                   <YAxis tickFormatter={(v: number) => money(v)} width={80} tickLine={false} fontSize={12} />
                   <Tooltip formatter={(v: number) => `PKR ${money(v)}`} />
                   <Legend />
-                  <Bar dataKey="given" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Invested" />
+                  <Bar dataKey="given" fill="#FE9F43" radius={[4, 4, 0, 0]} name="Investment" />
                   <Bar dataKey="received" fill="#092C4C" radius={[4, 4, 0, 0]} name="Withdrawn" />
                 </BarChart>
               </ResponsiveContainer>
@@ -184,7 +186,7 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
         </Col>
       </Row>
 
-      <Card title="Recent transactions" size="small" style={{ marginTop: 16 }}>
+      <Card title={t('party.recentTransactions')} size="small" style={{ marginTop: 16 }}>
         <Table<FixedLedgerEntry>
           dataSource={[...data.ledger].reverse().slice(0, 10)}
           rowKey={(row) => `${row.type}-${row.refId}`}
@@ -193,18 +195,18 @@ export default function FixedDashboard({ partyType, partyId, possessive = 'My' }
           scroll={{ x: 'max-content' }}
           locale={{ emptyText: 'No transactions yet' }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{value}</Tag>,
             },
             {
-              title: 'Amount',
+              title: t('common.amount'),
               align: 'right',
               render: (_, row) => money(row.type === 'Investment' ? row.invested : row.withdrawn),
             },
-            { title: 'Remaining after', dataIndex: 'remainingAfter', align: 'right', render: money },
+            { title: t('finance.remainingAmount'), dataIndex: 'remainingAfter', align: 'right', render: money },
           ]}
         />
       </Card>

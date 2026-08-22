@@ -1,6 +1,7 @@
 import { ArrowLeftOutlined, DeleteOutlined } from '@ant-design/icons';
 import { Button, Card, Modal, Skeleton, Space, Switch, Tabs, Tag, Typography, message } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTabHistory } from '../utils/useTabHistory';
 import { errorMessage } from '../api/client';
 import { useDealer, useDeleteDealer, useUpdateDealerStatus } from '../api/hooks';
 import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
@@ -17,6 +18,7 @@ import DealerProfileTab from '../components/dealer/DealerProfileTab';
 import DealerProfitTab from '../components/dealer/DealerProfitTab';
 import DealerReceiptsTab from '../components/dealer/DealerReceiptsTab';
 import DealerWithdrawalsTab from '../components/dealer/DealerWithdrawalsTab';
+import { useTranslation } from 'react-i18next';
 
 /**
  * A single dealer's page — deliberately built exactly like InvestorDetailPage: same header layout,
@@ -24,6 +26,8 @@ import DealerWithdrawalsTab from '../components/dealer/DealerWithdrawalsTab';
  * The two sides of the money should read the same way, not need two different mental models.
  */
 export default function DealerDetailPage() {
+  const { t } = useTranslation();
+  const tabs = useTabHistory('profile');
   const { id } = useParams<{ id: string }>();
   const dealerId = Number(id);
   const navigate = useNavigate();
@@ -36,7 +40,7 @@ export default function DealerDetailPage() {
   const toggleStatus = async (active: boolean) => {
     try {
       await updateStatus.mutateAsync(active ? 'Active' : 'Inactive');
-      message.success(`Dealer ${active ? 'activated' : 'deactivated'}.`);
+      message.success(`My investment ${active ? 'activated' : 'deactivated'}.`);
     } catch (err) {
       message.error(errorMessage(err));
     }
@@ -82,11 +86,11 @@ export default function DealerDetailPage() {
     <>
       <Space style={{ marginBottom: 16, flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' }}>
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/dealers')}>
-            Back
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(-1)}>
+            {t('common.back')}
           </Button>
           <Typography.Title level={4} style={{ margin: 0 }}>
-            {data.dealerCode} — {data.fullName}
+            <span data-no-translate>{data.dealerCode} — {data.fullName}</span>
           </Typography.Title>
           <Tag color={data.status === 'Active' ? 'green' : 'default'}>{data.status}</Tag>
         </Space>
@@ -95,13 +99,13 @@ export default function DealerDetailPage() {
           {contact.ready && (
             <QuickShareButton
               variant="default"
-              label="Send account details"
+              label={t('page.sendAccountDetails')}
               phone={contact.phone}
               recipientName={contact.name}
               message={accountOpenedMessage(contact)}
             />
           )}
-          <span>Active</span>
+          <span>{t('common.active')}</span>
           <Switch checked={data.status === 'Active'} loading={updateStatus.isPending} onChange={toggleStatus} />
           <Button danger icon={<DeleteOutlined />} loading={deleteDealer.isPending} onClick={onDelete}>
             Delete
@@ -111,38 +115,39 @@ export default function DealerDetailPage() {
 
       <Card>
         <Tabs
-          defaultActiveKey="profile"
+          activeKey={tabs.activeKey}
+          onChange={tabs.onChange}
           items={[
-            { key: 'profile', label: 'Profile', children: <DealerProfileTab dealerId={dealerId} /> },
+            { key: 'profile', label: t('tabs.profile'), children: <DealerProfileTab dealerId={dealerId} /> },
             ...(isFixed
               ? [
                   {
                     key: 'investments',
-                    label: 'Investments',
+                    label: t('tabs.investments'),
                     children: <FixedInvestmentsTab partyType="Dealer" partyId={dealerId} canWrite />,
                   },
                   {
                     key: 'withdrawals',
-                    label: 'Withdrawals',
+                    label: t('tabs.withdrawals'),
                     children: <FixedWithdrawalsTab partyType="Dealer" partyId={dealerId} canWrite />,
                   },
                   {
                     key: 'ledger',
-                    label: 'Ledger',
+                    label: t('tabs.ledger'),
                     children: <FixedLedgerTab partyType="Dealer" partyId={dealerId} />,
                   },
                   {
                     key: 'receipts',
-                    label: 'Receipts',
+                    label: t('tabs.receipts'),
                     children: <FixedReceiptsTab partyType="Dealer" partyId={dealerId} />,
                   },
                 ]
               : [
-                  { key: 'investments', label: 'Investments', children: <DealerInvestmentsTab dealerId={dealerId} /> },
-                  { key: 'profit', label: 'Profit', children: <DealerProfitTab dealerId={dealerId} /> },
-                  { key: 'withdrawals', label: 'Withdrawals', children: <DealerWithdrawalsTab dealerId={dealerId} /> },
-                  { key: 'ledger', label: 'Ledger', children: <DealerLedgerTab dealerId={dealerId} /> },
-                  { key: 'receipts', label: 'Receipts', children: <DealerReceiptsTab dealerId={dealerId} /> },
+                  { key: 'investments', label: t('tabs.investments'), children: <DealerInvestmentsTab dealerId={dealerId} /> },
+                  { key: 'profit', label: t('tabs.profit'), children: <DealerProfitTab dealerId={dealerId} /> },
+                  { key: 'withdrawals', label: t('tabs.withdrawals'), children: <DealerWithdrawalsTab dealerId={dealerId} /> },
+                  { key: 'ledger', label: t('tabs.ledger'), children: <DealerLedgerTab dealerId={dealerId} /> },
+                  { key: 'receipts', label: t('tabs.receipts'), children: <DealerReceiptsTab dealerId={dealerId} /> },
                 ]),
           ]}
         />

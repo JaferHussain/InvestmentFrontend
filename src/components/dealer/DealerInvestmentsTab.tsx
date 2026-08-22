@@ -15,6 +15,8 @@ import { useTransactionAccountField } from '../../utils/transactionAccountField'
 import QuickShareButton from '../common/QuickShareButton';
 import { usePartyContact } from '../common/usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { useTranslation } from 'react-i18next';
+import AutoText from '../common/AutoText';
 
 /** Countdown tag for one tranche's expected return date — same red/orange/blue scheme used elsewhere. */
 function DueTag({ days, overdue }: { days: number | null; overdue: boolean }) {
@@ -25,6 +27,7 @@ function DueTag({ days, overdue }: { days: number | null; overdue: boolean }) {
 
 /** Mirrors the investor Investments tab: one row per tranche of money given to the dealer. */
 export default function DealerInvestmentsTab({ dealerId }: { dealerId: number }) {
+  const { t } = useTranslation();
   const { hasRole } = useAuth();
   const canWrite = hasRole('Admin');
   const { data, isLoading } = useDealerPlacements(dealerId);
@@ -84,7 +87,7 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
           <Table.Summary.Row>
             {/* #, Date, Amount, Withdrawn — so the total lands under Remaining, which is what it is. */}
             <Table.Summary.Cell index={0} colSpan={4}>
-              <strong>Current principal</strong>
+              <strong>Total Investment</strong>
             </Table.Summary.Cell>
             <Table.Summary.Cell index={4} align="right">
               <strong>{money(rows.reduce((sum, r) => sum + r.remainingAmount, 0))}</strong>
@@ -95,13 +98,13 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
         )}
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
-          { title: 'Date', dataIndex: 'placementDate', render: date },
-          { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-          { title: 'Withdrawn', dataIndex: 'returnedAmount', align: 'right', render: money },
-          { title: 'Remaining', dataIndex: 'remainingAmount', align: 'right', render: money },
-          { title: 'Rate', dataIndex: 'profitRate', align: 'right', render: percent },
+          { title: t('common.date'), dataIndex: 'placementDate', render: date },
+          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+          { title: t('finance.withdrawn'), dataIndex: 'returnedAmount', align: 'right', render: money },
+          { title: t('finance.remaining'), dataIndex: 'remainingAmount', align: 'right', render: money },
+          { title: t('table.rate'), dataIndex: 'profitRate', align: 'right', render: percent },
           {
-            title: 'Status',
+            title: t('common.status'),
             dataIndex: 'isActive',
             render: (active: boolean) => <Tag color={active ? 'green' : 'default'}>{active ? 'Active' : 'Closed'}</Tag>,
           },
@@ -109,10 +112,10 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
             title: 'Due date',
             render: (_, row) => <DueTag days={row.daysRemaining} overdue={row.isOverdue} />,
           },
-          { title: 'Payment method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-          { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+          { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
           {
-            title: 'Transaction proof',
+            title: t('finance.transactionProof'),
             render: (_, row) => (
               <TransactionImageLink
                 exists={row.hasTransactionImage}
@@ -122,7 +125,7 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
             ),
           },
           {
-            title: 'Receipt',
+            title: t('finance.receipt'),
             render: (_, row) => (
               <Button
                 type="link"
@@ -141,7 +144,7 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
           ...(contact.ready
             ? [
                 {
-                  title: 'Notify',
+                  title: t('common.share'),
                   render: (_: unknown, row: DealerPlacement) => (
                     <QuickShareButton
                       phone={contact.phone}
@@ -164,29 +167,29 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
         destroyOnClose
       >
         <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
-          <Form.Item name="amount" label="Amount (PKR)" rules={[{ required: true }, { type: 'number', min: 0.01 }]}>
+          <Form.Item name="amount" label={t('finance.amountPkr')} rules={[{ required: true }, { type: 'number', min: 0.01 }]}>
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="profitRate" label="Monthly profit rate (%)" rules={[{ required: true }]}>
+          <Form.Item name="profitRate" label={t('finance.monthlyProfitRate')} rules={[{ required: true }]}>
             <InputNumber min={0} max={99.99} step={0.01} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="placementDate" label="Investment date" rules={[{ required: true }]}>
+          <Form.Item name="placementDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="expectedReturnDate" label="Profit expected on" help="Used for the due-date countdown.">
+          <Form.Item name="expectedReturnDate" label={t('forms.profitExpectedOn')} help="Used for the due-date countdown.">
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
             <Select placeholder="How the money was handed over" allowClear options={paymentMethodOptions} />
           </Form.Item>
           <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="transaction-image"
-            label="Transaction proof (optional)"
+            label={t('finance.transactionProofOptional')}
             hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}

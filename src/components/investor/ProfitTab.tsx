@@ -23,6 +23,7 @@ import { fetchProfitPaymentImageUrl, useProfit, useProfitPayments, useRecordPaym
 import { useAuth } from '../../context/AuthContext';
 import type { ProfitPayment } from '../../types';
 import { apiDate, date, money, percent } from '../../utils/format';
+import { maxAmountRule } from '../../utils/maxAmountRule';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import PendingDocumentPicker from './PendingDocumentPicker';
 import TransactionImageLink from './TransactionImageLink';
@@ -31,9 +32,12 @@ import { useTransactionAccountField } from '../../utils/transactionAccountField'
 import QuickShareButton from '../common/QuickShareButton';
 import { usePartyContact } from '../common/usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { useTranslation } from 'react-i18next';
+import AutoText from '../common/AutoText';
 
 
 export default function ProfitTab({ investorId }: { investorId: number }) {
+  const { t } = useTranslation();
   const [range, setRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([dayjs().startOf('month'), dayjs()]);
   const { canWrite, hasRole } = useAuth();
   // Investors get a single statement PDF from the Ledger tab instead of per-row receipts.
@@ -95,7 +99,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
           {canWrite && (
             <Col>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setOpen(true)}>
-                Record payment
+                Profit Withdrawn
               </Button>
             </Col>
           )}
@@ -108,18 +112,18 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
         <Row gutter={[16, 16]}>
           <Col xs={24} md={8}>
             <Card>
-              <Statistic title="Accrued profit (period)" value={money(profit.accruedProfit)} prefix="PKR" />
+              <Statistic title={t('dashboard.profitPeriod')} value={money(profit.accruedProfit)} prefix="PKR" />
             </Card>
           </Col>
           <Col xs={24} md={8}>
             <Card>
-              <Statistic title="Paid in period" value={money(profit.paidProfit)} prefix="PKR" />
+              <Statistic title="Total Paid profit" value={money(profit.paidProfit)} prefix="PKR" />
             </Card>
           </Col>
           <Col xs={24} md={8}>
             <Card>
               <Statistic
-                title="Outstanding"
+                title={t('finance.remainingAmount')}
                 value={money(profit.outstandingProfit)}
                 prefix="PKR"
                 valueStyle={{ color: profit.outstandingProfit > 0 ? '#FF0000' : '#3EB780' }}
@@ -129,7 +133,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
         </Row>
       )}
 
-      <Card title="Accrual breakdown" style={{ marginTop: 16 }} size="small">
+      <Card title={t('dashboard.profitTillNow')} style={{ marginTop: 16 }} size="small">
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
           Daily profit = (remaining principal × monthly rate ÷ 100) ÷ 30, accrued per day.
         </Typography.Paragraph>
@@ -140,14 +144,14 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
           pagination={false}
           scroll={{ x: 'max-content' }}
           columns={[
-            { title: 'Tranche', dataIndex: 'investmentId', render: (v: number) => `#${v}` },
-            { title: 'From', dataIndex: 'from', render: date },
-            { title: 'To', dataIndex: 'to', render: date },
-            { title: 'Days', dataIndex: 'days', align: 'right' },
-            { title: 'Principal', dataIndex: 'principal', align: 'right', render: money },
-            { title: 'Rate', dataIndex: 'profitRate', align: 'right', render: percent },
+            { title: t('table.tranche'), dataIndex: 'investmentId', render: (v: number) => `#${v}` },
+            { title: t('table.from'), dataIndex: 'from', render: date },
+            { title: t('table.to'), dataIndex: 'to', render: date },
+            { title: t('table.days'), dataIndex: 'days', align: 'right' },
+            { title: 'Investment', dataIndex: 'principal', align: 'right', render: money },
+            { title: t('table.rate'), dataIndex: 'profitRate', align: 'right', render: percent },
             {
-              title: 'Profit',
+              title: 'Profit Amount',
               dataIndex: 'profit',
               align: 'right',
               render: (v: number) => <strong>{money(v)}</strong>,
@@ -156,20 +160,20 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
         />
       </Card>
 
-      <Card title="Payment history" style={{ marginTop: 16 }} size="small">
+      <Card title={t('dashboard.paymentHistory')} style={{ marginTop: 16 }} size="small">
         <Table<ProfitPayment>
           rowKey="id"
           size="small"
           dataSource={payments ?? []}
           scroll={{ x: 'max-content' }}
           columns={[
-            { title: 'Date', dataIndex: 'paymentDate', render: date },
-            { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-            { title: 'Method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-            { title: 'Receipt no', dataIndex: 'receiptNo', render: (v: string | null) => v ?? '—' },
-            { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+            { title: t('common.date'), dataIndex: 'paymentDate', render: date },
+            { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+            { title: t('table.method'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+            { title: t('finance.receiptNo'), dataIndex: 'receiptNo', render: (v: string | null) => v ?? '—' },
+            { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
             {
-              title: 'Transaction proof',
+              title: t('finance.transactionProof'),
               render: (_, row) => (
                 <TransactionImageLink
                   exists={row.hasTransactionImage}
@@ -181,7 +185,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
             ...(showReceipts
               ? [
                   {
-                    title: 'Receipt',
+                    title: t('finance.receipt'),
                     render: (_: unknown, row: ProfitPayment) => (
                       <Button
                         type="link"
@@ -203,7 +207,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
             ...(contact.ready
               ? [
                   {
-                    title: 'Notify',
+                    title: t('common.share'),
                     render: (_: unknown, row: ProfitPayment) => (
                       <QuickShareButton
                         phone={contact.phone}
@@ -229,28 +233,32 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
         <Form form={form} layout="vertical" onFinish={onFinish} preserve={false} initialValues={{ paymentDate: dayjs() }}>
           <Form.Item
             name="amount"
-            label="Amount (PKR)"
-            rules={[{ required: true }, { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' }]}
+            label={t('finance.amountPkr')}
+            rules={[
+              { required: true },
+              { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' },
+              maxAmountRule(profit?.outstandingProfit, 'remaining profit'),
+            ]}
           >
             <InputNumber min={0.01} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="paymentDate" label="Payment date" rules={[{ required: true }]}>
+          <Form.Item name="paymentDate" label={t('finance.paymentDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
             <Select options={paymentMethodOptions} allowClear />
           </Form.Item>
           <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
-          <Form.Item name="receiptNo" label="Receipt no (auto-generated if blank)">
+          <Form.Item name="receiptNo" label={t('forms.receiptNoAuto')}>
             <Input />
           </Form.Item>
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="profit-payment-image"
-            label="Transaction proof (optional)"
+            label={t('finance.transactionProofOptional')}
             hint="Receipt or transfer screenshot proving the investor received the payment · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}

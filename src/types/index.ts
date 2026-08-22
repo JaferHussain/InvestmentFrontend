@@ -109,6 +109,7 @@ export interface Investment {
   profitRate: number;
   investmentDate: string;
   notes: string | null;
+  paymentMethod: string | null;
   isActive: boolean;
   withdrawnAmount: number;
   remainingAmount: number;
@@ -123,6 +124,7 @@ export interface Withdrawal {
   amount: number;
   withdrawalDate: string;
   reason: string | null;
+  paymentMethod: string | null;
   remainingAmount: number;
   createdAt: string;
   hasTransactionImage: boolean;

@@ -33,6 +33,8 @@ import { useTransactionAccountField } from '../../utils/transactionAccountField'
 import QuickShareButton from './QuickShareButton';
 import { usePartyContact } from './usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { useTranslation } from 'react-i18next';
+import AutoText from './AutoText';
 
 interface Props {
   partyType: PartyType;
@@ -53,6 +55,7 @@ function DueTag({ days, overdue, settled }: { days: number; overdue: boolean; se
  * differs — and it shares nothing with the percentage model, which is untouched.
  */
 export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Props) {
+  const { t } = useTranslation();
   const { data: account, isLoading, error } = useFixedAccount(partyType, partyId);
   const addInvestment = useAddFixedInvestment(partyType, partyId);
   const [open, setOpen] = useState(false);
@@ -124,7 +127,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Total invested" value={money(account.totalInvested)} prefix="PKR" valueStyle={{ fontSize: 20 }} />
+            <Statistic title={t('finance.totalInvestment')} value={money(account.totalInvested)} prefix="PKR" valueStyle={{ fontSize: 20 }} />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Capital handed over
             </Typography.Text>
@@ -133,7 +136,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Total return agreed"
+              title={t('finance.totalReturnAgreed')}
               value={money(account.totalReturnAgreed)}
               prefix="PKR"
               valueStyle={{ fontSize: 20, color: '#FE9F43' }}
@@ -145,13 +148,13 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic title="Total withdrawn" value={money(account.totalWithdrawn)} prefix="PKR" valueStyle={{ fontSize: 20 }} />
+            <Statistic title={t('finance.totalWithdrawn')} value={money(account.totalWithdrawn)} prefix="PKR" valueStyle={{ fontSize: 20 }} />
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Remaining to return"
+              title="Total payable amount"
               value={money(account.totalRemaining)}
               prefix="PKR"
               valueStyle={{ fontSize: 20, color: account.totalRemaining > 0 ? '#FF0000' : '#3EB780' }}
@@ -172,28 +175,28 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
         rowClassName={(row) => (row.isOverdue ? 'overdue-row' : '')}
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
-          { title: 'Date', dataIndex: 'investDate', render: date },
-          { title: 'Invested', dataIndex: 'amount', align: 'right', render: money },
-          { title: 'Return agreed', dataIndex: 'returnAmount', align: 'right', render: money },
-          { title: 'Profit', dataIndex: 'profitAmount', align: 'right', render: money },
-          { title: 'Withdrawn', dataIndex: 'withdrawnAmount', align: 'right', render: money },
+          { title: t('common.date'), dataIndex: 'investDate', render: date },
+          { title: 'Investment', dataIndex: 'amount', align: 'right', render: money },
+          { title: 'Return Agreed Amount', dataIndex: 'returnAmount', align: 'right', render: money },
+          { title: 'Profit Amount', dataIndex: 'profitAmount', align: 'right', render: money },
+          { title: t('finance.withdrawn'), dataIndex: 'withdrawnAmount', align: 'right', render: money },
           {
-            title: 'Remaining',
+            title: t('finance.remaining'),
             dataIndex: 'remainingAmount',
             align: 'right',
             render: (v: number) => <strong>{money(v)}</strong>,
           },
           { title: 'Return date', dataIndex: 'dueDate', render: date },
           {
-            title: 'Status',
+            title: t('common.status'),
             render: (_, row) => (
               <DueTag days={row.daysRemaining} overdue={row.isOverdue} settled={row.remainingAmount <= 0} />
             ),
           },
-          { title: 'Payment method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-          { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+          { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
           {
-            title: 'Transaction proof',
+            title: t('finance.transactionProof'),
             render: (_, row) => (
               <TransactionImageLink
                 exists={row.hasTransactionImage}
@@ -205,7 +208,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
           ...(contact.ready
             ? [
                 {
-                  title: 'Notify',
+                  title: t('common.share'),
                   render: (_: unknown, row: FixedInvestment) => (
                     <QuickShareButton
                       phone={contact.phone}
@@ -231,7 +234,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
         <Form form={form} layout="vertical" onFinish={onFinish} preserve={false}>
           <Form.Item
             name="amount"
-            label="Amount invested (PKR)"
+            label="Total investment (PKR)"
             rules={[{ required: true }, { type: 'number', min: 0.01 }]}
           >
             <InputNumber min={0.01} style={{ width: '100%' }} />
@@ -239,7 +242,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
 
           <Form.Item
             name="returnAmount"
-            label="Fixed return amount (PKR)"
+            label={t('forms.fixedReturnAmount')}
             rules={[
               { required: true },
               ({ getFieldValue }) => ({
@@ -267,28 +270,28 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
             />
           )}
 
-          <Form.Item name="investDate" label="Investment date" rules={[{ required: true }]}>
+          <Form.Item name="investDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
           <Form.Item
             name="dueDate"
-            label="Return due on"
+            label={t('forms.returnDueOn')}
             rules={[{ required: true }]}
             help="Pre-filled from the date agreed when the account was opened. Change it if this one differs."
           >
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
             <Select placeholder="How the money moved" allowClear options={paymentMethodOptions} />
           </Form.Item>
           <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="transaction-image"
-            label="Transaction proof (optional)"
+            label={t('finance.transactionProofOptional')}
             hint="Bank slip, wallet screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}

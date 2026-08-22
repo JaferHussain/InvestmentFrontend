@@ -20,6 +20,7 @@ import { errorMessage } from '../../api/client';
 import { fetchFixedWithdrawalImageUrl, useAddFixedWithdrawal, useFixedAccount } from '../../api/hooks';
 import type { FixedWithdrawal, PartyType } from '../../types';
 import { apiDate, date, money } from '../../utils/format';
+import { maxAmountRule } from '../../utils/maxAmountRule';
 import { paymentMethodOptions } from '../../utils/paymentMethods';
 import PendingDocumentPicker from '../investor/PendingDocumentPicker';
 import TransactionImageLink from '../investor/TransactionImageLink';
@@ -28,6 +29,8 @@ import { useTransactionAccountField } from '../../utils/transactionAccountField'
 import QuickShareButton from './QuickShareButton';
 import { usePartyContact } from './usePartyContact';
 import { transactionMessage } from '../../utils/quickShare';
+import { useTranslation } from 'react-i18next';
+import AutoText from './AutoText';
 
 interface Props {
   partyType: PartyType;
@@ -41,6 +44,7 @@ interface Props {
  * way to tell which obligation had been met.
  */
 export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Props) {
+  const { t } = useTranslation();
   const { data: account, isLoading, error } = useFixedAccount(partyType, partyId);
   const addWithdrawal = useAddFixedWithdrawal(partyType, partyId);
   const [open, setOpen] = useState(false);
@@ -135,10 +139,10 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
       )}
 
       <Descriptions bordered size="small" column={{ xs: 1, md: 4 }} style={{ marginBottom: 16 }}>
-        <Descriptions.Item label="Total invested">{money(account.totalInvested)}</Descriptions.Item>
-        <Descriptions.Item label="Total return agreed">{money(account.totalReturnAgreed)}</Descriptions.Item>
-        <Descriptions.Item label="Total withdrawn">{money(account.totalWithdrawn)}</Descriptions.Item>
-        <Descriptions.Item label="Remaining to return">
+        <Descriptions.Item label={t('finance.totalInvestment')}>{money(account.totalInvested)}</Descriptions.Item>
+        <Descriptions.Item label={t('finance.totalReturnAgreed')}>{money(account.totalReturnAgreed)}</Descriptions.Item>
+        <Descriptions.Item label={t('finance.totalWithdrawn')}>{money(account.totalWithdrawn)}</Descriptions.Item>
+        <Descriptions.Item label="Total payable amount">
           <strong>{money(account.totalRemaining)}</strong>
         </Descriptions.Item>
       </Descriptions>
@@ -149,14 +153,14 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
         scroll={{ x: 'max-content' }}
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
-          { title: 'Date', dataIndex: 'withdrawDate', render: date },
+          { title: t('common.date'), dataIndex: 'withdrawDate', render: date },
           { title: 'From investment', dataIndex: 'fixedInvestmentId', render: (v: number) => `#${v}` },
-          { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
-          { title: 'Remaining after', dataIndex: 'remainingAfter', align: 'right', render: money },
-          { title: 'Payment method', dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-          { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v ?? '—' },
+          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+          { title: t('finance.remainingAmount'), dataIndex: 'remainingAfter', align: 'right', render: money },
+          { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
+          { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
           {
-            title: 'Transaction proof',
+            title: t('finance.transactionProof'),
             render: (_, row) => (
               <TransactionImageLink
                 exists={row.hasTransactionImage}
@@ -168,7 +172,7 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
           ...(contact.ready
             ? [
                 {
-                  title: 'Notify',
+                  title: t('common.share'),
                   render: (_: unknown, row: FixedWithdrawal) => (
                     <QuickShareButton
                       phone={contact.phone}
@@ -198,24 +202,11 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
 
           <Form.Item
             name="amount"
-            label="Amount (PKR)"
+            label={t('finance.amountPkr')}
             rules={[
               { required: true },
               { type: 'number', min: 0.01, message: 'Amount must be greater than zero.' },
-              () => ({
-                validator: (_, value: number) => {
-                  if (value === undefined || value === null) return Promise.resolve();
-                  return value <= account.totalRemaining
-                    ? Promise.resolve()
-                    : Promise.reject(
-                        new Error(
-                          `Only ${money(account.totalRemaining)} is left across this account. Enter ${money(
-                            account.totalRemaining,
-                          )} or less.`,
-                        ),
-                      );
-                },
-              }),
+              maxAmountRule(account.totalRemaining, 'total payable amount left on this account'),
             ]}
           >
             <InputNumber min={0.01} max={account.totalRemaining} style={{ width: '100%' }} />
@@ -242,20 +233,20 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
             />
           )}
 
-          <Form.Item name="withdrawDate" label="Withdrawal date" rules={[{ required: true }]}>
+          <Form.Item name="withdrawDate" label={t('finance.withdrawalDate')} rules={[{ required: true }]}>
             <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
           </Form.Item>
-          <Form.Item name="paymentMethod" label="Payment method">
+          <Form.Item name="paymentMethod" label={t('finance.paymentMethod')}>
             <Select placeholder="How the money moved" allowClear options={paymentMethodOptions} />
           </Form.Item>
           <TransactionAccountField field={accountField} paymentMethod={paymentMethod} />
-          <Form.Item name="notes" label="Notes">
+          <Form.Item name="notes" label={t('common.notes')}>
             <Input.TextArea rows={2} />
           </Form.Item>
 
           <PendingDocumentPicker
             type="withdrawal-image"
-            label="Transaction proof (optional)"
+            label={t('finance.transactionProofOptional')}
             hint="Receipt or transfer screenshot · JPG, PNG or WebP · max 5 MB"
             file={transactionImage}
             onChange={setTransactionImage}

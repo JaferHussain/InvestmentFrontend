@@ -4,6 +4,7 @@ import { errorMessage } from '../../api/client';
 import { useInvestorDashboard } from '../../api/hooks';
 import type { RecentTransaction } from '../../types';
 import { date, money, percent } from '../../utils/format';
+import { useTranslation } from 'react-i18next';
 
 const TYPE_COLOR: Record<string, string> = {
   Investment: 'blue',
@@ -16,6 +17,7 @@ const TYPE_COLOR: Record<string, string> = {
  * by investor id server-side — no company-wide totals are exposed here.
  */
 export default function MyDashboard({ investorId }: { investorId: number }) {
+  const { t } = useTranslation();
   const { data, isLoading, error } = useInvestorDashboard(investorId);
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
@@ -94,14 +96,14 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
           <Card title="My account" size="small">
             <Row gutter={[8, 12]}>
               <Col span={12}>
-                <Statistic title="Total invested" value={money(data.totalInvested)} valueStyle={{ fontSize: 16 }} />
+                <Statistic title={t('finance.totalInvestment')} value={money(data.totalInvested)} valueStyle={{ fontSize: 16 }} />
               </Col>
               <Col span={12}>
-                <Statistic title="Total withdrawn" value={money(data.totalWithdrawn)} valueStyle={{ fontSize: 16 }} />
+                <Statistic title={t('finance.totalWithdrawn')} value={money(data.totalWithdrawn)} valueStyle={{ fontSize: 16 }} />
               </Col>
               <Col span={12}>
                 <Statistic
-                  title="Total profit earned"
+                  title={t('finance.totalProfit')}
                   value={money(data.totalAccruedProfit)}
                   valueStyle={{ fontSize: 16 }}
                 />
@@ -143,7 +145,7 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
         </Col>
       </Row>
 
-      <Card title="Capital paid in vs taken back — last 12 months" size="small" style={{ marginTop: 16 }}>
+      <Card title={t('dashboard.capitalInOut12')} size="small" style={{ marginTop: 16 }}>
         <div style={{ width: '100%', height: 240 }}>
           <ResponsiveContainer>
             <BarChart data={data.monthlyCapitalFlow} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
@@ -168,13 +170,13 @@ export default function MyDashboard({ investorId }: { investorId: number }) {
           scroll={{ x: 'max-content' }}
           locale={{ emptyText: 'No transactions yet' }}
           columns={[
-            { title: 'Date', dataIndex: 'date', render: date },
+            { title: t('common.date'), dataIndex: 'date', render: date },
             {
-              title: 'Type',
+              title: t('common.type'),
               dataIndex: 'type',
               render: (value: string) => <Tag color={TYPE_COLOR[value] ?? 'default'}>{value}</Tag>,
             },
-            { title: 'Amount', dataIndex: 'amount', align: 'right', render: money },
+            { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
           ]}
         />
       </Card>
