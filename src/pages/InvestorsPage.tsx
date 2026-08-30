@@ -28,6 +28,7 @@ import PasswordConfirmModal from '../components/common/PasswordConfirmModal';
 import { useAuth } from '../context/AuthContext';
 import type { DocumentType, InvestorListItem, WhatsAppStatus } from '../types';
 import { apiDate, money } from '../utils/format';
+import { autoSendAccountDetails, newAccountContact } from '../utils/quickShare';
 import { paymentMethodOptions } from '../utils/paymentMethods';
 import { usePasswordConfirm } from '../utils/confirmWithPassword';
 import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
@@ -233,6 +234,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
   const [cnicImage, setCnicImage] = useState<File | null>(null);
   const [agreementVideo, setAgreementVideo] = useState<File | null>(null);
   const [agreementImage, setAgreementImage] = useState<File | null>(null);
+  const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const dealType = Form.useWatch('dealType', form) as string | undefined;
   const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
@@ -243,6 +245,45 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
     setCnicImage(null);
     setAgreementVideo(null);
     setAgreementImage(null);
+    setTransactionImage(null);
+  };
+
+  /**
+   * Attaches proof of the opening payment to the initial investment.
+   *
+   * The investment is created server-side inside the create call, so its id is not known until
+   * afterwards — it is read back here, then the image is posted to that row. The account is already
+   * real by this point, so a failure is reported as a missing file rather than a failed creation.
+   *
+   * A fixed-return account books its opening amount on the fixed side, which is a different
+   * endpoint, hence the branch.
+   */
+  const uploadTransactionProof = async (investorId: number, isFixed: boolean): Promise<boolean> => {
+    if (!transactionImage) return true;
+
+    try {
+      const body = new FormData();
+      body.append('file', transactionImage);
+
+      if (isFixed) {
+        const { data } = await api.get(`/investors/${investorId}/fixed`);
+        const first = data?.investments?.[0];
+        if (!first) return false;
+        await api.post(`/investors/${investorId}/fixed/investments/${first.id}/transaction-image`, body, {
+          headers: { 'Content-Type': undefined },
+        });
+      } else {
+        const { data } = await api.get(`/investors/${investorId}/investments`);
+        const first = data?.[0];
+        if (!first) return false;
+        await api.post(`/investors/${investorId}/investments/${first.id}/transaction-image`, body, {
+          headers: { 'Content-Type': undefined },
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   /**
@@ -286,6 +327,12 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
 
       setUploading(true);
       const failedUploads = await uploadPending(result.investor.id);
+      // Only attempted when an opening amount was actually entered — with no initial investment
+      // there is no row to attach the proof to.
+      if (transactionImage && values.initialAmount) {
+        const ok = await uploadTransactionProof(result.investor.id, values.dealType === 'FixedReturn');
+        if (!ok) failedUploads.push('transaction proof');
+      }
       setUploading(false);
       if (failedUploads.length > 0) {
         message.warning(
@@ -293,7 +340,24 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         );
       }
 
-      // The generated password is shown once and never returned again.
+      // Fires by itself: the server sends when WhatsApp is configured, otherwise WhatsApp is
+      // opened here with the message ready. Either way nothing has to be clicked in this app.
+      autoSendAccountDetails(
+        newAccountContact({
+          partyType: 'Investor',
+          name: result.investor.fullName,
+          fatherName: result.investor.fatherName,
+          phone: result.investor.mobile,
+          cnic: result.investor.cnic,
+          code: result.investor.investorCode,
+          dealType: (values.dealType as 'PercentageBased' | 'FixedReturn') ?? 'PercentageBased',
+          initialAmount: Number(values.initialAmount ?? 0),
+          returnAmount: values.returnAmount ? Number(values.returnAmount) : null,
+          openedOn: apiDate(values.initialInvestmentDate as dayjs.Dayjs | undefined) ?? '',
+        }),
+        result.whatsAppSent ?? false,
+      );
+
       Modal.success({
         title: 'Investor created',
         width: 480,
@@ -396,6 +460,16 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
           onChange={setAgreementImage}
         />
 
+        {/* Proof of the opening payment. Attached to the investment row created by the
+            Amount field below, so it is only sent when an opening amount was entered. */}
+        <PendingDocumentPicker
+          type="transaction-image"
+          label={t('finance.transactionProofOptional')}
+          hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
+          file={transactionImage}
+          onChange={setTransactionImage}
+        />
+
         <Divider orientation="left" plain>
           Initial investment
         </Divider>
@@ -453,6 +527,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         <Form.Item name="initialInvestmentDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
+
         <Form.Item name="notes" label={t('common.notes')}>
           <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>

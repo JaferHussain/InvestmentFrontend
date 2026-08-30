@@ -120,21 +120,29 @@ function positionBlock(c: PartyContact): string[] {
   );
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
 
-/** Account statement — the standing position, in the format agreed for all four account kinds. */
+/**
+ * The account-opening message.
+ *
+ * The opening line names the account type — "Monthly % based" or "Fixed return" — taken from the
+ * investment type chosen when the account was created, so the same template serves all four cases
+ * (investor and dealer, percentage and fixed) without a second variant.
+ *
+ * The position is deliberately just the opening amount: on day one nothing has accrued or been
+ * settled, so the remaining lines would all read zero and add noise to a first message.
+ */
 export function accountOpenedMessage(c: PartyContact): string {
   return [
     `Assalam-o-Alaikum ${c.name},`,
     '',
     'Your investment account statement is below.',
     '',
-    ...accountBlock(c, c.memberSince ?? today()),
+    '*ACCOUNT*',
+    `Account type: ${dealTypeLabel(c.dealType)}`,
     '',
     '*POSITION*',
-    ...positionBlock(c),
-    '',
-    `Full statement: ${loginLink()}`,
+    `Total investment: PKR ${money(c.currentPrincipal)}`,
+    `Please login to see more details: ${loginLink()}`,
     '',
     'Your password has been shared on your WhatsApp number. Thanks',
     '',
@@ -164,10 +172,90 @@ export function transactionMessage(
     '*POSITION AFTER THIS TRANSACTION*',
     ...positionBlock(c),
     '',
-    `Full statement: ${loginLink()}`,
+    `Please login to see more details: ${loginLink()}`,
     '',
     'Please contact us if this does not look correct.',
     '',
     COMPANY,
   ].join('\n');
+}
+
+/**
+ * Builds a PartyContact for an account that has just been created, so the opening message can be
+ * sent immediately without waiting for the ledger endpoints to catch up.
+ *
+ * A brand-new account has a known position: the opening amount is the capital, nothing has been
+ * paid or received yet, and for a fixed account the agreed profit is the difference between the
+ * return and the amount. Deriving it here rather than re-fetching avoids sending a message with
+ * zeros in it because a query had not resolved.
+ */
+export function newAccountContact(input: {
+  partyType: PartyContact['partyType'];
+  name: string;
+  fatherName?: string | null;
+  phone?: string | null;
+  cnic?: string | null;
+  code: string;
+  dealType: PartyContact['dealType'];
+  /** The opening amount. Zero when the account was created without one. */
+  initialAmount: number;
+  /** Fixed-return accounts only: the whole sum agreed to come back, capital included. */
+  returnAmount?: number | null;
+  openedOn: string;
+}): PartyContact {
+  const isFixed = input.dealType === 'FixedReturn';
+  const agreedProfit = isFixed ? Math.max(0, (input.returnAmount ?? 0) - input.initialAmount) : 0;
+
+  return {
+    partyType: input.partyType,
+    name: input.name,
+    fatherName: input.fatherName ?? null,
+    phone: input.phone ?? null,
+    cnic: input.cnic ?? null,
+    address: null,
+    code: input.code,
+    dealType: input.dealType,
+    status: 'Active',
+    memberSince: input.openedOn,
+
+    currentPrincipal: input.initialAmount,
+    // Nothing has accrued or been settled on day one.
+    outstandingProfit: agreedProfit,
+    paidProfit: 0,
+    fixedRemaining: isFixed ? input.returnAmount ?? 0 : null,
+
+    ready: true,
+  };
+}
+
+/**
+ * Sends the opening statement without anyone pressing a button in this app.
+ *
+ * Two paths, in order of preference:
+ *
+ * 1. The server already sent it. When WhatsApp is configured on the backend, `IAccountNotifier`
+ *    fires WhatsApp and SMS by itself the moment the account commits — nothing needs to happen
+ *    here, and this returns immediately.
+ *
+ * 2. The server's sender is switched off. WhatsApp is then opened automatically with the number
+ *    and message already filled in, so the admin does not hunt for a button. A browser cannot
+ *    dispatch a WhatsApp message silently — no web app can — so the final Send still happens in
+ *    WhatsApp itself. This is the closest to automatic that is possible without the Meta
+ *    credentials, and it disappears on its own once those are configured.
+ *
+ * SMS has no client-side equivalent: `sms:` links do nothing on desktop, and a browser cannot send
+ * one. Automatic SMS comes from the Android gateway on the server, which is configured alongside
+ * WhatsApp.
+ */
+export function autoSendAccountDetails(contact: PartyContact, alreadySentByServer: boolean): void {
+  if (alreadySentByServer) return;
+
+  const phone = normalizePhone(contact.phone);
+  if (!phone) return; // No usable number — opening a blank chat helps nobody.
+
+  const url = whatsAppUrl(phone, accountOpenedMessage(contact));
+
+  // Opened in a new tab so the credentials dialog behind it stays readable. Popup blockers can
+  // still refuse this, which is why the manual share button remains on the detail page.
+  window.open(url, '_blank', 'noopener');
 }

@@ -379,6 +379,10 @@ export interface CreateDealerResponse {
   dealer: Dealer;
   username: string;
   generatedPassword: string;
+  /** Whether the server's WhatsApp sender delivered the welcome; false when it is switched off. */
+  whatsAppSent: boolean;
+  /** Sent, Disabled, NoMobile, InvalidMobile, NotConfigured or Failed. */
+  whatsAppStatus: string;
 }
 
 /** Result of re-issuing a dealer's login — same rules as InvestorCredentials. */

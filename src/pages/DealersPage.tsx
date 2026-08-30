@@ -28,6 +28,7 @@ import PasswordConfirmModal from '../components/common/PasswordConfirmModal';
 import { usePasswordConfirm } from '../utils/confirmWithPassword';
 import type { DealerListItem, DocumentType } from '../types';
 import { apiDate, date, money } from '../utils/format';
+import { autoSendAccountDetails, newAccountContact } from '../utils/quickShare';
 import { paymentMethodOptions } from '../utils/paymentMethods';
 import { useTranslation } from 'react-i18next';
 
@@ -184,6 +185,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
   const [cnicImage, setCnicImage] = useState<File | null>(null);
   const [agreementVideo, setAgreementVideo] = useState<File | null>(null);
   const [agreementImage, setAgreementImage] = useState<File | null>(null);
+  const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const dealType = Form.useWatch('dealType', form) as string | undefined;
   const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
@@ -194,6 +196,40 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
     setCnicImage(null);
     setAgreementVideo(null);
     setAgreementImage(null);
+    setTransactionImage(null);
+  };
+
+  /**
+   * Attaches proof of the opening payment to the initial placement. The placement is created inside
+   * the create call, so its id is read back here before the image is posted to it. A fixed-return
+   * account books the opening amount on the fixed side, which is a different endpoint.
+   */
+  const uploadTransactionProof = async (dealerId: number, isFixed: boolean): Promise<boolean> => {
+    if (!transactionImage) return true;
+
+    try {
+      const body = new FormData();
+      body.append('file', transactionImage);
+
+      if (isFixed) {
+        const { data } = await api.get(`/dealers/${dealerId}/fixed`);
+        const first = data?.investments?.[0];
+        if (!first) return false;
+        await api.post(`/dealers/${dealerId}/fixed/investments/${first.id}/transaction-image`, body, {
+          headers: { 'Content-Type': undefined },
+        });
+      } else {
+        const { data } = await api.get(`/dealers/${dealerId}/placements`);
+        const first = data?.[0];
+        if (!first) return false;
+        await api.post(`/dealers/${dealerId}/placements/${first.id}/transaction-image`, body, {
+          headers: { 'Content-Type': undefined },
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const uploadPending = async (dealerId: number): Promise<string[]> => {
@@ -231,6 +267,10 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
 
       setUploading(true);
       const failedUploads = await uploadPending(result.dealer.id);
+      if (transactionImage && values.initialAmount) {
+        const ok = await uploadTransactionProof(result.dealer.id, values.dealType === 'FixedReturn');
+        if (!ok) failedUploads.push('transaction proof');
+      }
       setUploading(false);
       if (failedUploads.length > 0) {
         message.warning(
@@ -238,10 +278,27 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
         );
       }
 
-      // The generated password is shown once and never returned again — same rule as investors.
+      // Fires by itself: the server sends when WhatsApp is configured, otherwise WhatsApp is
+      // opened here with the message ready. Either way nothing has to be clicked in this app.
+      autoSendAccountDetails(
+        newAccountContact({
+          partyType: 'Dealer',
+          name: result.dealer.fullName,
+          fatherName: result.dealer.fatherName,
+          phone: result.dealer.mobile,
+          cnic: result.dealer.cnic,
+          code: result.dealer.dealerCode,
+          dealType: (values.dealType as 'PercentageBased' | 'FixedReturn') ?? 'PercentageBased',
+          initialAmount: Number(values.initialAmount ?? 0),
+          returnAmount: values.returnAmount ? Number(values.returnAmount) : null,
+          openedOn: apiDate(values.initialPlacementDate as dayjs.Dayjs | undefined) ?? '',
+        }),
+        result.whatsAppSent ?? false,
+      );
+
       Modal.success({
         title: 'My investment created',
-        width: 480,
+        width: 520,
         content: (
           <div>
             <p>
@@ -343,6 +400,16 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
           onChange={setAgreementImage}
         />
 
+        {/* Proof of the opening payment. Attached to the investment row created by the
+            Amount field below, so it is only sent when an opening amount was entered. */}
+        <PendingDocumentPicker
+          type="transaction-image"
+          label={t('finance.transactionProofOptional')}
+          hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
+          file={transactionImage}
+          onChange={setTransactionImage}
+        />
+
         <Divider orientation="left" plain>
           Initial investment
         </Divider>
@@ -403,6 +470,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
         )}
+
         <Form.Item name="notes" label={t('common.notes')}>
           <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>
