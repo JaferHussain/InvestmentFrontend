@@ -62,7 +62,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const accountField = useTransactionAccountField(partyType, partyId);
-  const contact = usePartyContact(partyType, partyId);
+  const contact = usePartyContact(partyType, partyId, 'FixedReturn');
 
   // Watched so the agreed profit can be shown live while the two amounts are typed.
   const amount = Form.useWatch('amount', form) as number | undefined;
@@ -222,7 +222,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
         ]}
       />
 
-      <Modal
+      <Modal maskClosable={false}
         title="Add investment"
         open={open}
         onCancel={() => setOpen(false)}

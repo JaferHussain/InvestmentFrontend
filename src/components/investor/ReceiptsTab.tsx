@@ -1,20 +1,8 @@
-import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
-import { Button, Table, Tag, Upload, message } from 'antd';
-import type { RcFile } from 'antd/es/upload';
+import { DownloadOutlined } from '@ant-design/icons';
+import { Button, Table, Tag, message } from 'antd';
 import { downloadFile, errorMessage } from '../../api/client';
-import {
-  fetchProfitPaymentImageUrl,
-  fetchTransactionImageUrl,
-  fetchWithdrawalImageUrl,
-  useInvestments,
-  useProfitPayments,
-  useUploadInvestmentImage,
-  useUploadProfitPaymentImage,
-  useUploadWithdrawalImage,
-  useWithdrawals,
-} from '../../api/hooks';
+import { useInvestments, useProfitPayments, useWithdrawals } from '../../api/hooks';
 import { date, money } from '../../utils/format';
-import TransactionImageLink from './TransactionImageLink';
 import { useTranslation } from 'react-i18next';
 
 interface ReceiptRow {
@@ -27,7 +15,6 @@ interface ReceiptRow {
   amount: number;
   url: string;
   fileName: string;
-  hasTransactionImage: boolean;
 }
 
 const TYPE_COLOR: Record<ReceiptRow['type'], string> = {
@@ -42,10 +29,6 @@ export default function ReceiptsTab({ investorId }: { investorId: number }) {
   const { data: withdrawals, isLoading: loadingWithdrawals } = useWithdrawals(investorId);
   const { data: payments, isLoading: loadingPayments } = useProfitPayments(investorId);
 
-  const uploadInvestment = useUploadInvestmentImage(investorId);
-  const uploadWithdrawal = useUploadWithdrawalImage(investorId);
-  const uploadPayment = useUploadProfitPaymentImage(investorId);
-
   const rows: ReceiptRow[] = [
     ...(investments ?? []).map((i) => ({
       key: `inv-${i.id}`,
@@ -56,7 +39,6 @@ export default function ReceiptsTab({ investorId }: { investorId: number }) {
       amount: i.amount,
       url: `/receipts/investment/${i.id}`,
       fileName: `investment_receipt_${i.id}.pdf`,
-      hasTransactionImage: i.hasTransactionImage,
     })),
     ...(withdrawals ?? []).map((w) => ({
       key: `wd-${w.id}`,
@@ -67,7 +49,6 @@ export default function ReceiptsTab({ investorId }: { investorId: number }) {
       amount: w.amount,
       url: `/receipts/withdrawal/${w.id}`,
       fileName: `withdrawal_receipt_${w.id}.pdf`,
-      hasTransactionImage: w.hasTransactionImage,
     })),
     ...(payments ?? []).map((p) => ({
       key: `pp-${p.id}`,
@@ -78,28 +59,8 @@ export default function ReceiptsTab({ investorId }: { investorId: number }) {
       amount: p.amount,
       url: `/receipts/profit-payment/${p.id}`,
       fileName: `profit_payment_receipt_${p.id}.pdf`,
-      hasTransactionImage: p.hasTransactionImage,
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
-
-  /** LIST_IGNORE keeps antd from rendering its own file list under the button. */
-  const upload = (row: ReceiptRow) => async (file: RcFile) => {
-    try {
-      if (row.type === 'Investment') await uploadInvestment.mutateAsync({ investmentId: row.refId, file });
-      else if (row.type === 'Withdrawal') await uploadWithdrawal.mutateAsync({ withdrawalId: row.refId, file });
-      else await uploadPayment.mutateAsync({ paymentId: row.refId, file });
-      message.success('Transaction proof uploaded.');
-    } catch (err) {
-      message.error(errorMessage(err));
-    }
-    return Upload.LIST_IGNORE;
-  };
-
-  const fetchImage = (row: ReceiptRow) => {
-    if (row.type === 'Investment') return fetchTransactionImageUrl(investorId, row.refId);
-    if (row.type === 'Withdrawal') return fetchWithdrawalImageUrl(investorId, row.refId);
-    return fetchProfitPaymentImageUrl(investorId, row.refId);
-  };
 
   return (
     <Table<ReceiptRow>
@@ -128,23 +89,6 @@ export default function ReceiptsTab({ investorId }: { investorId: number }) {
               PDF
             </Button>
           ),
-        },
-        {
-          title: t('finance.transactionProof'),
-          render: (_, row) =>
-            row.hasTransactionImage ? (
-              <TransactionImageLink
-                exists
-                title={`Transaction proof — ${row.reference}`}
-                fetchUrl={() => fetchImage(row)}
-              />
-            ) : (
-              <Upload accept=".jpg,.jpeg,.png,.webp" showUploadList={false} beforeUpload={upload(row)}>
-                <Button type="link" size="small" icon={<UploadOutlined />}>
-                  Upload
-                </Button>
-              </Upload>
-            ),
         },
       ]}
     />

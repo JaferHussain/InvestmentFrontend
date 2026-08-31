@@ -23,7 +23,7 @@ import AutoText from '../common/AutoText';
 export default function WithdrawalsTab({ investorId }: { investorId: number }) {
   const { t } = useTranslation();
   const { data, isLoading } = useWithdrawals(investorId);
-  const contact = usePartyContact('Investor', investorId);
+  const contact = usePartyContact('Investor', investorId, 'PercentageBased');
   const { data: investments } = useInvestments(investorId);
   const { canWrite, hasRole } = useAuth();
   // Investors get a single statement PDF from the Ledger tab instead of per-row receipts.
@@ -44,6 +44,10 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
 
   // Total investment still invested across every tranche — the denominator throughout.
   const totalRemaining = (investments ?? []).reduce((sum, i) => sum + i.remainingAmount, 0);
+
+  // Each withdrawal names the tranche it came out of, so a row can state that tranche's own total
+  // rather than only the amount taken — the three money columns then read as one sentence.
+  const trancheTotal = new Map((investments ?? []).map((i) => [i.id, i.amount]));
 
   // Only tranches with principal left can be drawn against. Each option shows its own profit rate,
   // so it is clear which tranche's earning power a withdrawal would be giving up.
@@ -103,9 +107,17 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
           { title: t('common.date'), dataIndex: 'withdrawalDate', render: date },
-          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
+          {
+            title: t('finance.totalInvestment'),
+            align: 'right',
+            render: (_, row) => {
+              const total = trancheTotal.get(row.investmentId);
+              return total === undefined ? '—' : money(total);
+            },
+          },
+          { title: t('finance.investmentWithdrawn'), dataIndex: 'amount', align: 'right', render: money },
+          { title: t('finance.totalInvestmentRemaining'), dataIndex: 'remainingAmount', align: 'right', render: money },
           { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
-          { title: 'Remaining investment', dataIndex: 'remainingAmount', align: 'right', render: money },
           { title: t('party.reason'), dataIndex: 'reason', render: (v: string | null) => <AutoText value={v} /> },
           {
             title: t('finance.transactionProof'),
@@ -146,7 +158,10 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
                     <QuickShareButton
                       phone={contact.phone}
                       recipientName={contact.name}
-                      message={transactionMessage(contact, 'Capital withdrawal', row.amount, row.withdrawalDate)}
+                      message={transactionMessage(contact, 'Capital withdrawal', row.amount, row.withdrawalDate, {
+                        position: 'capital',
+                        showAccountType: false,
+                      })}
                     />
                   ),
                 },
@@ -155,7 +170,7 @@ export default function WithdrawalsTab({ investorId }: { investorId: number }) {
         ]}
       />
 
-      <Modal
+      <Modal maskClosable={false}
         title="Withdraw from total investment"
         open={open}
         onCancel={() => setOpen(false)}

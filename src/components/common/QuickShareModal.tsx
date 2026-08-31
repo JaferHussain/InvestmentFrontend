@@ -60,7 +60,7 @@ export default function QuickShareModal({
   };
 
   return (
-    <Modal title={title} open={open} onCancel={onClose} footer={null} width={520} destroyOnClose>
+    <Modal maskClosable={false} title={title} open={open} onCancel={onClose} footer={null} width={520} destroyOnClose>
       <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
         To <strong>{recipientName}</strong>
         {phone ? ` · ${phone}` : ''}

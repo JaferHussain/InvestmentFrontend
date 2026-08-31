@@ -51,7 +51,7 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const accountField = useTransactionAccountField(partyType, partyId);
-  const contact = usePartyContact(partyType, partyId);
+  const contact = usePartyContact(partyType, partyId, 'FixedReturn');
 
   const selectedId = Form.useWatch('fixedInvestmentId', form) as number | undefined;
   const amount = Form.useWatch('amount', form) as number | undefined;
@@ -59,6 +59,10 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
 
   if (error) return <Alert type="error" showIcon message={errorMessage(error)} />;
   if (isLoading || !account) return <Skeleton active paragraph={{ rows: 6 }} />;
+
+  // Each withdrawal names the investment it came out of, so a row can state that investment's own
+  // capital and agreed return alongside the amount taken.
+  const sourceInvestment = new Map(account.investments.map((i) => [i.id, i]));
 
   // Only investments with something still owed can be drawn against.
   const openInvestments = account.investments.filter((i) => i.remainingAmount > 0);
@@ -138,7 +142,15 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
         </Space>
       )}
 
-      <Descriptions bordered size="small" column={{ xs: 1, md: 4 }} style={{ marginBottom: 16 }}>
+      {/* Every breakpoint from md up is spelled out: antd merges this over its own default map
+          (lg/xl/xxl = 3), so naming only `md` would silently fall back to 3 on wide screens. */}
+      <Descriptions
+        bordered
+        size="small"
+        layout="vertical"
+        column={{ xs: 1, sm: 2, md: 4, lg: 4, xl: 4, xxl: 4 }}
+        style={{ marginBottom: 16 }}
+      >
         <Descriptions.Item label={t('finance.totalInvestment')}>{money(account.totalInvested)}</Descriptions.Item>
         <Descriptions.Item label={t('finance.totalReturnAgreed')}>{money(account.totalReturnAgreed)}</Descriptions.Item>
         <Descriptions.Item label={t('finance.totalWithdrawn')}>{money(account.totalWithdrawn)}</Descriptions.Item>
@@ -154,9 +166,26 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
         columns={[
           { title: '#', dataIndex: 'id', width: 70 },
           { title: t('common.date'), dataIndex: 'withdrawDate', render: date },
-          { title: 'From investment', dataIndex: 'fixedInvestmentId', render: (v: number) => `#${v}` },
-          { title: t('common.amount'), dataIndex: 'amount', align: 'right', render: money },
-          { title: t('finance.remainingAmount'), dataIndex: 'remainingAfter', align: 'right', render: money },
+          {
+            title: t('finance.totalInvestment'),
+            align: 'right',
+            render: (_, row) => {
+              const source = sourceInvestment.get(row.fixedInvestmentId);
+              return source === undefined ? '—' : money(source.amount);
+            },
+          },
+          {
+            // The balance below is drawn against the agreed return, not against capital, so the
+            // agreed figure is shown too — without it the three money columns would not reconcile.
+            title: t('finance.totalReturnAgreed'),
+            align: 'right',
+            render: (_, row) => {
+              const source = sourceInvestment.get(row.fixedInvestmentId);
+              return source === undefined ? '—' : money(source.returnAmount);
+            },
+          },
+          { title: t('finance.investmentWithdrawn'), dataIndex: 'amount', align: 'right', render: money },
+          { title: t('finance.totalRemaining'), dataIndex: 'remainingAfter', align: 'right', render: money },
           { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
           { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
           {
@@ -177,7 +206,10 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
                     <QuickShareButton
                       phone={contact.phone}
                       recipientName={contact.name}
-                      message={transactionMessage(contact, 'Withdrawal', row.amount, row.withdrawDate)}
+                      message={transactionMessage(contact, 'Withdrawal', row.amount, row.withdrawDate, {
+                        position: 'capital',
+                        showAccountType: false,
+                      })}
                     />
                   ),
                 },
@@ -186,7 +218,7 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
         ]}
       />
 
-      <Modal
+      <Modal maskClosable={false}
         title="Withdraw"
         open={open}
         onCancel={() => setOpen(false)}

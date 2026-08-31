@@ -374,7 +374,7 @@ export default function DealerProfileTab({ dealerId }: { dealerId: number }) {
       </Row>
 
       {/* ---------- edit ---------- */}
-      <Modal
+      <Modal maskClosable={false}
         title="Edit my investment"
         open={editing}
         onCancel={() => setEditing(false)}

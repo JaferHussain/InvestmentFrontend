@@ -264,7 +264,7 @@ function CreateDealerModal({ open, onClose }: { open: boolean; onClose: () => vo
   };
 
   return (
-    <Modal
+    <Modal maskClosable={false}
       title={t('forms.addMyInvestment')}
       open={open}
       onCancel={onClose}

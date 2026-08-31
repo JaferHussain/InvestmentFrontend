@@ -1,13 +1,13 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Button, Card, Space, Switch, Tabs, Tag, Typography, message } from 'antd';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTabHistory } from '../utils/useTabHistory';
 import { errorMessage } from '../api/client';
 import { useInvestor, useUpdateInvestorStatus } from '../api/hooks';
+import DealBookSwitch from '../components/common/DealBookSwitch';
 import FixedInvestmentsTab from '../components/common/FixedInvestmentsTab';
-import QuickShareButton from '../components/common/QuickShareButton';
-import { usePartyContact } from '../components/common/usePartyContact';
-import { accountOpenedMessage } from '../utils/quickShare';
+import FixedProfitTab from '../components/common/FixedProfitTab';
 import FixedLedgerTab from '../components/common/FixedLedgerTab';
 import FixedReceiptsTab from '../components/common/FixedReceiptsTab';
 import FixedWithdrawalsTab from '../components/common/FixedWithdrawalsTab';
@@ -19,6 +19,7 @@ import ReceiptsTab from '../components/investor/ReceiptsTab';
 import WithdrawalsTab from '../components/investor/WithdrawalsTab';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
+import type { DealType } from '../types';
 
 export default function InvestorDetailPage() {
   const { t } = useTranslation();
@@ -29,8 +30,13 @@ export default function InvestorDetailPage() {
   const { hasRole, canWrite } = useAuth();
   const { data } = useInvestor(investorId);
   const updateStatus = useUpdateInvestorStatus();
-  const contact = usePartyContact('Investor', investorId);
-  const isFixed = data?.dealType === 'FixedReturn';
+  // An investor may hold both books at once. One selection is shared by every tab, so switching
+  // in Investments leaves Ledger and Receipts showing the same kind of record.
+  const [book, setBook] = useState<DealType>('PercentageBased');
+  const openingBook = data?.dealType;
+  useEffect(() => {
+    if (openingBook) setBook(openingBook);
+  }, [openingBook]);
 
   const toggleStatus = async (active: boolean) => {
     try {
@@ -55,15 +61,6 @@ export default function InvestorDetailPage() {
         </Space>
 
         <Space>
-          {contact.ready && (
-            <QuickShareButton
-              variant="default"
-              label={t('page.sendAccountDetails')}
-              phone={contact.phone}
-              recipientName={contact.name}
-              message={accountOpenedMessage(contact)}
-            />
-          )}
           {hasRole('Admin') && data && (
             <>
               <span>{t('common.active')}</span>
@@ -79,38 +76,66 @@ export default function InvestorDetailPage() {
           onChange={tabs.onChange}
           items={[
             { key: 'profile', label: t('tabs.profile'), children: <ProfileTab investorId={investorId} /> },
-            // A fixed-return account has no rate and no accrued profit, so the percentage tabs
-            // would show nothing meaningful — it gets its own Investments/Withdrawals pair.
-            ...(isFixed
-              ? [
-                  {
-                    key: 'investments',
-                    label: t('tabs.investments'),
-                    children: <FixedInvestmentsTab partyType="Investor" partyId={investorId} canWrite={canWrite} />,
-                  },
-                  {
-                    key: 'withdrawals',
-                    label: t('tabs.withdrawals'),
-                    children: <FixedWithdrawalsTab partyType="Investor" partyId={investorId} canWrite={canWrite} />,
-                  },
-                  {
-                    key: 'ledger',
-                    label: t('tabs.ledger'),
-                    children: <FixedLedgerTab partyType="Investor" partyId={investorId} />,
-                  },
-                  {
-                    key: 'receipts',
-                    label: t('tabs.receipts'),
-                    children: <FixedReceiptsTab partyType="Investor" partyId={investorId} />,
-                  },
-                ]
-              : [
-                  { key: 'investments', label: t('tabs.investments'), children: <InvestmentsTab investorId={investorId} /> },
-                  { key: 'profit', label: t('tabs.profit'), children: <ProfitTab investorId={investorId} /> },
-                  { key: 'withdrawals', label: t('tabs.withdrawals'), children: <WithdrawalsTab investorId={investorId} /> },
-                  { key: 'ledger', label: t('tabs.ledger'), children: <LedgerTab investorId={investorId} /> },
-                  { key: 'receipts', label: t('tabs.receipts'), children: <ReceiptsTab investorId={investorId} /> },
-                ]),
+            {
+              key: 'investments',
+              label: t('tabs.investments'),
+              children: (
+                <DealBookSwitch
+                  book={book}
+                  onChange={setBook}
+                  percentage={<InvestmentsTab investorId={investorId} />}
+                  fixed={<FixedInvestmentsTab partyType="Investor" partyId={investorId} canWrite={canWrite} />}
+                />
+              ),
+            },
+            {
+              key: 'profit',
+              label: t('tabs.profit'),
+              children: (
+                <DealBookSwitch
+                  book={book}
+                  onChange={setBook}
+                  percentage={<ProfitTab investorId={investorId} />}
+                  fixed={<FixedProfitTab partyType="Investor" partyId={investorId} />}
+                />
+              ),
+            },
+            {
+              key: 'withdrawals',
+              label: t('tabs.withdrawals'),
+              children: (
+                <DealBookSwitch
+                  book={book}
+                  onChange={setBook}
+                  percentage={<WithdrawalsTab investorId={investorId} />}
+                  fixed={<FixedWithdrawalsTab partyType="Investor" partyId={investorId} canWrite={canWrite} />}
+                />
+              ),
+            },
+            {
+              key: 'ledger',
+              label: t('tabs.ledger'),
+              children: (
+                <DealBookSwitch
+                  book={book}
+                  onChange={setBook}
+                  percentage={<LedgerTab investorId={investorId} />}
+                  fixed={<FixedLedgerTab partyType="Investor" partyId={investorId} />}
+                />
+              ),
+            },
+            {
+              key: 'receipts',
+              label: t('tabs.receipts'),
+              children: (
+                <DealBookSwitch
+                  book={book}
+                  onChange={setBook}
+                  percentage={<ReceiptsTab investorId={investorId} />}
+                  fixed={<FixedReceiptsTab partyType="Investor" partyId={investorId} />}
+                />
+              ),
+            },
           ]}
         />
       </Card>

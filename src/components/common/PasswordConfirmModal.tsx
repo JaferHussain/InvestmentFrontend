@@ -4,7 +4,7 @@ import type { PasswordConfirmState } from '../../utils/confirmWithPassword';
 /** Pairs with {@link usePasswordConfirm} — renders the actual re-entry prompt. */
 export default function PasswordConfirmModal({ state }: { state: PasswordConfirmState }) {
   return (
-    <Modal
+    <Modal maskClosable={false}
       title="Confirm your password"
       open={state.open}
       onOk={state.submit}

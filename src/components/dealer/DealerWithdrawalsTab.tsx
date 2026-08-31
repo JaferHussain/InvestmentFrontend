@@ -163,7 +163,7 @@ export default function DealerWithdrawalsTab({ dealerId }: { dealerId: number })
         ]}
       />
 
-      <Modal
+      <Modal maskClosable={false}
         title="Withdraw from total investment"
         open={open}
         onCancel={() => setOpen(false)}

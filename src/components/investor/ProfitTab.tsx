@@ -46,7 +46,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
   const [form] = Form.useForm();
   const [transactionImage, setTransactionImage] = useState<File | null>(null);
   const accountField = useTransactionAccountField('Investor', investorId);
-  const contact = usePartyContact('Investor', investorId);
+  const contact = usePartyContact('Investor', investorId, 'PercentageBased');
   const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
 
   const from = apiDate(range[0]);
@@ -148,7 +148,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
             { title: t('table.from'), dataIndex: 'from', render: date },
             { title: t('table.to'), dataIndex: 'to', render: date },
             { title: t('table.days'), dataIndex: 'days', align: 'right' },
-            { title: 'Investment', dataIndex: 'principal', align: 'right', render: money },
+            { title: t('finance.totalInvestmentRemaining'), dataIndex: 'principal', align: 'right', render: money },
             { title: t('table.rate'), dataIndex: 'profitRate', align: 'right', render: percent },
             {
               title: 'Profit Amount',
@@ -222,7 +222,7 @@ export default function ProfitTab({ investorId }: { investorId: number }) {
         />
       </Card>
 
-      <Modal
+      <Modal maskClosable={false}
         title="Record profit payment"
         open={open}
         onCancel={() => setOpen(false)}

@@ -46,17 +46,27 @@ export default function LedgerTab({ investorId }: { investorId: number }) {
       </Card>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12} lg={6}>
           <Card>
-            <Statistic title={t('finance.totalInvestment')} value={money(data.currentPrincipal)} prefix="PKR" />
+            {/* Gross capital paid in: deposits only, before any withdrawal or profit. */}
+            <Statistic title={t('finance.totalInvestment')} value={money(data.totalDeposited)} prefix="PKR" />
           </Card>
         </Col>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12} lg={6}>
           <Card>
-            <Statistic title={t('finance.totalProfit')} value={money(data.outstandingProfit)} prefix="PKR" />
+            <Statistic
+              title={t('finance.totalInvestmentRemaining')}
+              value={money(data.currentPrincipal)}
+              prefix="PKR"
+            />
           </Card>
         </Col>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12} lg={6}>
+          <Card>
+            <Statistic title={t('finance.totalProfitRemaining')} value={money(data.outstandingProfit)} prefix="PKR" />
+          </Card>
+        </Col>
+        <Col xs={24} md={12} lg={6}>
           <Card>
             <Statistic
               title={t('dashboard.investmentPlusProfit')}

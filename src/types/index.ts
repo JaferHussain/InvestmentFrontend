@@ -32,10 +32,14 @@ export interface InvestorListItem {
   mobile: string | null;
   cnic: string | null;
   status: 'Active' | 'Inactive';
-  /** Fixed accounts report agreed-return figures here instead of accrued ones. */
+  /** How the account opened. Investors may hold both books, so this no longer selects the figures. */
   dealType: DealType;
+  /** Percentage book: capital still placed, and profit accrued but unpaid. */
   totalCapital: number;
   outstandingProfit: number;
+  /** Fixed book: capital handed over, and the agreed sum still to come back. */
+  fixedCapital: number;
+  fixedRemaining: number;
   createdAt: string;
 }
 
@@ -92,6 +96,8 @@ export interface CreateInvestorResponse {
   investor: Investor;
   username: string;
   generatedPassword: string;
+  /** Opening percentage tranche, so its proof can be uploaded right after creation. Null for fixed. */
+  initialInvestmentId: number | null;
   whatsAppSent: boolean;
   whatsAppStatus: WhatsAppStatus;
 }

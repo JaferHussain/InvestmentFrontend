@@ -26,7 +26,7 @@ import { MAX_VIDEO_SECONDS } from '../components/investor/documentRules';
 import PendingDocumentPicker from '../components/investor/PendingDocumentPicker';
 import PasswordConfirmModal from '../components/common/PasswordConfirmModal';
 import { useAuth } from '../context/AuthContext';
-import type { DocumentType, InvestorListItem, WhatsAppStatus } from '../types';
+import type { DocumentType, InvestorListItem } from '../types';
 import { apiDate, money } from '../utils/format';
 import { paymentMethodOptions } from '../utils/paymentMethods';
 import { usePasswordConfirm } from '../utils/confirmWithPassword';
@@ -136,21 +136,25 @@ export default function InvestorsPage() {
             { title: t('party.mobile'), dataIndex: 'mobile', render: (v: string | null) => v ?? '—' },
             { title: t('party.cnic'), dataIndex: 'cnic', render: (v: string | null) => v ?? '—' },
             {
-              title: t('common.type'),
-              dataIndex: 'dealType',
-              render: (v: string) => (
-                <Tag color={v === 'FixedReturn' ? 'geekblue' : 'gold'}>{v === 'FixedReturn' ? 'Fixed' : '% Based'}</Tag>
-              ),
-            },
-            {
               title: t('common.status'),
               dataIndex: 'status',
               render: (value: string) => <Tag color={value === 'Active' ? 'green' : 'default'}>{value}</Tag>,
             },
-            { title: t('finance.totalInvestment'), dataIndex: 'totalCapital', align: 'right', sorter: true, render: money },
+            // The two books are reported side by side and never summed: an investor may hold both,
+            // and mixing accrued profit with an agreed return would not mean anything.
+            { title: t('finance.percentageInvestment'), dataIndex: 'totalCapital', align: 'right', sorter: true, render: money },
             {
-              title: t('finance.totalProfit'),
+              title: t('finance.percentageProfitRemaining'),
               dataIndex: 'outstandingProfit',
+              align: 'right',
+              render: (value: number) => (
+                <span style={{ color: value > 0 ? '#FF0000' : undefined }}>{money(value)}</span>
+              ),
+            },
+            { title: t('finance.fixedInvestment'), dataIndex: 'fixedCapital', align: 'right', render: money },
+            {
+              title: t('finance.fixedRemaining'),
+              dataIndex: 'fixedRemaining',
               align: 'right',
               render: (value: number) => (
                 <span style={{ color: value > 0 ? '#FF0000' : undefined }}>{money(value)}</span>
@@ -192,39 +196,6 @@ function toColumn(field: string) {
   return map[field] ?? 'created_at';
 }
 
-/**
- * Tells the admin whether the confirmation actually reached WhatsApp, and what to do when it
- * didn't. The password is never part of that message, so it always has to be handed over manually.
- */
-function WhatsAppNotice({ sent, status }: { sent: boolean; status: WhatsAppStatus }) {
-  const notice: Record<WhatsAppStatus, { type: 'success' | 'info' | 'warning' | 'error'; text: string }> = {
-    Sent: { type: 'success', text: 'WhatsApp confirmation sent to the investor.' },
-    Disabled: { type: 'info', text: 'WhatsApp is switched off, so no message was sent.' },
-    NotConfigured: {
-      type: 'warning',
-      text: 'WhatsApp is enabled but not configured — check PhoneNumberId and AccessToken.',
-    },
-    NoMobile: { type: 'warning', text: 'No mobile number on file, so no WhatsApp message was sent.' },
-    InvalidMobile: {
-      type: 'warning',
-      text: 'The mobile number could not be read as a valid number — no message sent.',
-    },
-    Failed: { type: 'error', text: 'WhatsApp message failed to send. See the server log for details.' },
-  };
-
-  const { type, text } = notice[status] ?? notice.Failed;
-
-  return (
-    <Alert
-      type={sent ? 'success' : type}
-      showIcon
-      style={{ marginTop: 12 }}
-      message={text}
-      description="Give the investor their password in person — it is deliberately never sent over WhatsApp."
-    />
-  );
-}
-
 function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const [form] = Form.useForm();
@@ -233,6 +204,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
   const [cnicImage, setCnicImage] = useState<File | null>(null);
   const [agreementVideo, setAgreementVideo] = useState<File | null>(null);
   const [agreementImage, setAgreementImage] = useState<File | null>(null);
+  const [transactionProof, setTransactionProof] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const dealType = Form.useWatch('dealType', form) as string | undefined;
   const paymentMethod = Form.useWatch('paymentMethod', form) as string | undefined;
@@ -243,6 +215,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
     setCnicImage(null);
     setAgreementVideo(null);
     setAgreementImage(null);
+    setTransactionProof(null);
   };
 
   /**
@@ -250,7 +223,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
    * creation. A failed upload must not read as a failed creation — the account is already real,
    * so problems are reported per-file and the admin can retry from the profile tab.
    */
-  const uploadPending = async (investorId: number): Promise<string[]> => {
+  const uploadPending = async (investorId: number, initialInvestmentId: number | null): Promise<string[]> => {
     const pending: Array<[DocumentType, File | null]> = [
       ['photo', photo],
       ['cnic-image', cnicImage],
@@ -271,6 +244,23 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         failed.push(type);
       }
     }
+
+    // The opening tranche does not exist until the investor has been created, so its proof is
+    // attached here with the documents rather than sent in the create request.
+    if (transactionProof && initialInvestmentId !== null) {
+      try {
+        const body = new FormData();
+        body.append('file', transactionProof);
+        await api.post(
+          `/investors/${investorId}/investments/${initialInvestmentId}/transaction-image`,
+          body,
+          { headers: { 'Content-Type': undefined } },
+        );
+      } catch {
+        failed.push('transaction proof');
+      }
+    }
+
     return failed;
   };
 
@@ -285,7 +275,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
       });
 
       setUploading(true);
-      const failedUploads = await uploadPending(result.investor.id);
+      const failedUploads = await uploadPending(result.investor.id, result.initialInvestmentId);
       setUploading(false);
       if (failedUploads.length > 0) {
         message.warning(
@@ -306,7 +296,6 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
               Temporary password: <strong>{result.generatedPassword}</strong>
             </p>
             <p style={{ color: '#FF0000' }}>Save this password now — it will not be shown again.</p>
-            <WhatsAppNotice sent={result.whatsAppSent} status={result.whatsAppStatus} />
           </div>
         ),
       });
@@ -319,7 +308,7 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   return (
-    <Modal
+    <Modal maskClosable={false}
       title={t('forms.addInvestor')}
       open={open}
       onCancel={onClose}
@@ -453,6 +442,17 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         <Form.Item name="initialInvestmentDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
+        {/* A fixed-return account books its opening entry in the fixed book, which this endpoint
+            does not cover, so the picker is offered only where the proof can actually be stored. */}
+        {dealType !== 'FixedReturn' && (
+          <PendingDocumentPicker
+            type="transaction-image"
+            label={t('finance.transactionProof')}
+            hint="JPG, PNG or WebP · max 5 MB"
+            file={transactionProof}
+            onChange={setTransactionProof}
+          />
+        )}
         <Form.Item name="notes" label={t('common.notes')}>
           <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>

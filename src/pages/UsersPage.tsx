@@ -88,7 +88,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
   };
 
   return (
-    <Modal
+    <Modal maskClosable={false}
       title={t('forms.addStaffUser')}
       open={open}
       onCancel={onClose}
@@ -139,7 +139,7 @@ function EditUserModal({ user, onClose }: { user: User | null; onClose: () => vo
   };
 
   return (
-    <Modal
+    <Modal maskClosable={false}
       title={`Edit ${user?.username ?? ''}`}
       open={!!user}
       onCancel={onClose}

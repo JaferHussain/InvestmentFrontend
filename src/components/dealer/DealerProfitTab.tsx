@@ -180,7 +180,7 @@ export default function DealerProfitTab({ dealerId }: { dealerId: number }) {
         />
       </Card>
 
-      <Modal
+      <Modal maskClosable={false}
         title="Record profit payment"
         open={open}
         onCancel={() => setOpen(false)}

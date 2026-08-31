@@ -322,7 +322,7 @@ export default function ProfileTab({ investorId }: { investorId: number }) {
       </Row>
 
       {/* ---------- edit ---------- */}
-      <Modal
+      <Modal maskClosable={false}
         title="Edit investor"
         open={editing}
         onCancel={() => setEditing(false)}

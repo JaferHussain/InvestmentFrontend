@@ -158,7 +158,7 @@ export default function DealerInvestmentsTab({ dealerId }: { dealerId: number })
         ]}
       />
 
-      <Modal
+      <Modal maskClosable={false}
         title="Add investment"
         open={open}
         onCancel={() => setOpen(false)}

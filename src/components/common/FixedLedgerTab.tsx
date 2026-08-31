@@ -50,17 +50,17 @@ export default function FixedLedgerTab({ partyType, partyId }: Props) {
       </Space>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12} lg={6}>
           <Card>
             <Statistic title={t('finance.totalInvestment')} value={money(account.totalInvested)} prefix="PKR" />
           </Card>
         </Col>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12} lg={6}>
           <Card>
             <Statistic title={t('finance.totalReturnAgreed')} value={money(account.totalReturnAgreed)} prefix="PKR" />
           </Card>
         </Col>
-        <Col xs={24} md={8}>
+        <Col xs={24} md={12} lg={6}>
           <Card>
             <Statistic
               title="Total payable amount"
@@ -70,9 +70,23 @@ export default function FixedLedgerTab({ partyType, partyId }: Props) {
             />
           </Card>
         </Col>
+        <Col xs={24} md={12} lg={6}>
+          <Card>
+            {/* The agreed return less what is still payable — which is exactly what has been paid
+                out, so the stored total is used rather than re-deriving the same subtraction. */}
+            <Statistic title="Withdrawal amount" value={money(account.totalWithdrawn)} prefix="PKR" />
+          </Card>
+        </Col>
       </Row>
 
-      <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} style={{ marginTop: 16 }}>
+      {/* Breakpoints spelled out to md and above: antd merges this over its own default map
+          (lg/xl/xxl = 3), so naming only `md` would silently fall back to 3 on wide screens. */}
+      <Descriptions
+        bordered
+        size="small"
+        column={{ xs: 1, sm: 2, md: 4, lg: 4, xl: 4, xxl: 4 }}
+        style={{ marginTop: 16 }}
+      >
         <Descriptions.Item label="Total profit agreed">{money(account.totalProfit)}</Descriptions.Item>
         <Descriptions.Item label={t('finance.totalWithdrawn')}>{money(account.totalWithdrawn)}</Descriptions.Item>
         <Descriptions.Item label="Investments on record">{account.investments.length}</Descriptions.Item>

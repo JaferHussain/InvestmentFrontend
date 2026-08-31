@@ -57,7 +57,7 @@ export default function TransactionImageLink({ exists, title, fetchUrl }: Props)
         View
       </Button>
 
-      <Modal open={!!url} onCancel={close} footer={null} width={640} title={title} destroyOnClose>
+      <Modal maskClosable={false} open={!!url} onCancel={close} footer={null} width={640} title={title} destroyOnClose>
         {url ? (
           <img src={url} alt="Transaction proof" style={{ width: '100%', borderRadius: 8 }} />
         ) : (

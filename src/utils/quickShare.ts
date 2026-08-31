@@ -80,20 +80,23 @@ const dealTypeLabel = (dealType: string) =>
  * The account block. Deliberately just the identifiers and the as-of date: percentage profit
  * accrues daily, so a position quoted without a date stops being true the next morning.
  */
-function accountBlock(c: PartyContact, asOf: string): string[] {
+function accountBlock(c: PartyContact, asOf: string, showType = true): string[] {
   return lines(
     '*ACCOUNT*',
-    `Account type: ${dealTypeLabel(c.dealType)}`,
+    showType && `Account type: ${dealTypeLabel(c.dealType)}`,
     `As of: ${fmtDate(asOf)}`,
   );
 }
 
 /**
- * The four-line position, one variant per (direction × model). The shape is identical in all four
- * — capital, what is owed, what has moved, what is left — so only the verb changes with direction:
+ * The position, one variant per (direction × model). The shape is the same throughout — capital,
+ * what is owed, what has moved, what is left — so only the verb changes with direction:
  * paid/payable for money taken IN from an investor, received/receivable for money placed OUT.
  *
- * Line 4 always equals line 2 minus line 3; keeping that true is what makes the message checkable.
+ * A fixed account quotes one capital figure, since nothing is drawn down before maturity. A
+ * percentage account quotes two: gross capital paid in, then what is left after withdrawals.
+ * The last line always equals the one two above minus the one above it; keeping that true is
+ * what makes the message checkable.
  */
 function positionBlock(c: PartyContact): string[] {
   const isOut = c.partyType === 'Dealer';
@@ -113,10 +116,37 @@ function positionBlock(c: PartyContact): string[] {
   // Percentage: profit earned to date is what has been settled plus what is still outstanding.
   const totalProfit = c.paidProfit + c.outstandingProfit;
   return lines(
-    `Total investment: PKR ${money(c.currentPrincipal)}`,
+    `Total investment: PKR ${money(c.totalDeposited)}`,
+    `Total investment remaining: PKR ${money(c.currentPrincipal)}`,
     `Total profit (to date): PKR ${money(totalProfit)}`,
     `Profit ${isOut ? 'received' : 'paid'} (to date): PKR ${money(c.paidProfit)}`,
     `Profit remaining: PKR ${money(c.outstandingProfit)}`,
+  );
+}
+
+/**
+ * The position with no profit lines, for messages whose subject is the money moved rather than
+ * what it has earned. The last line always equals the one two above minus the one above it.
+ *
+ * A fixed account states its lines against the agreed return, because capital and its uplift come
+ * back from a single pot: subtracting withdrawals from capital alone would not reconcile.
+ */
+function capitalBlock(c: PartyContact): string[] {
+  const isOut = c.partyType === 'Dealer';
+
+  if (c.dealType === 'FixedReturn') {
+    return lines(
+      `Total investment: PKR ${money(c.currentPrincipal)}`,
+      `Total return agreed: PKR ${money(c.fixedReturnAgreed ?? 0)}`,
+      `Total ${isOut ? 'received' : 'withdrawn'}: PKR ${money(c.totalWithdrawn)}`,
+      `Total remaining: PKR ${money(c.fixedRemaining ?? 0)}`,
+    );
+  }
+
+  return lines(
+    `Total investment: PKR ${money(c.totalDeposited)}`,
+    `Investment ${isOut ? 'returned' : 'withdrawn'}: PKR ${money(c.totalWithdrawn)}`,
+    `Total investment remaining: PKR ${money(c.currentPrincipal)}`,
   );
 }
 
@@ -142,12 +172,20 @@ export function accountOpenedMessage(c: PartyContact): string {
   ].join('\n');
 }
 
-/** Transaction notification — the same POSITION block, stated as at the transaction date. */
+export interface TransactionMessageOptions {
+  /** 'capital' drops the profit lines, for events whose subject is the money placed. */
+  position?: 'full' | 'capital';
+  /** False hides the deal-type line, where naming the model adds nothing for the recipient. */
+  showAccountType?: boolean;
+}
+
+/** Transaction notification — the POSITION block, stated as at the transaction date. */
 export function transactionMessage(
   c: PartyContact,
   eventLabel: string,
   amount: number,
   when: string,
+  { position = 'full', showAccountType = true }: TransactionMessageOptions = {},
 ): string {
   return [
     `Assalam-o-Alaikum ${c.name},`,
@@ -159,10 +197,10 @@ export function transactionMessage(
     `Amount: PKR ${money(amount)}`,
     `Date: ${fmtDate(when)}`,
     '',
-    ...accountBlock(c, when),
+    ...accountBlock(c, when, showAccountType),
     '',
     '*POSITION AFTER THIS TRANSACTION*',
-    ...positionBlock(c),
+    ...(position === 'capital' ? capitalBlock(c) : positionBlock(c)),
     '',
     `Full statement: ${loginLink()}`,
     '',

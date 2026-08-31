@@ -99,7 +99,14 @@ export const en = {
 
   finance: {
     totalInvestment: 'Total Investment',
+    totalInvestmentRemaining: 'Total Investment Remaining',
+    investmentWithdrawn: 'Investment withdrawn',
     totalProfit: 'Total Profit',
+    totalProfitRemaining: 'Total Profit Remaining',
+    percentageInvestment: '% Investment',
+    percentageProfitRemaining: '% Profit Remaining',
+    fixedInvestment: 'Fixed Investment',
+    fixedRemaining: 'Fixed Remaining',
     totalPaidProfit: 'Total Paid profit',
     remainingAmount: 'Remaining Amount',
     remainingInvestment: 'Remaining Investment',
@@ -121,6 +128,8 @@ export const en = {
     monthlyProfitRate: 'Monthly profit rate (%)',
     withdrawn: 'Withdrawn',
     remaining: 'Remaining',
+    totalAmount: 'Total Amount',
+    totalRemaining: 'Total Remaining',
     receipt: 'Receipt',
     transactionProofOptional: 'Transaction proof (optional)',
     totalReturnAgreed: 'Total return amount agreed',
@@ -166,6 +175,8 @@ export const en = {
     addMyInvestment: 'Add my investment',
     addStaffUser: 'Add staff user',
     percentageHint: 'Monthly % based — profit accrues daily from a rate',
+    percentageBook: 'Monthly % based',
+    fixedBook: 'Fixed amount based',
     fixedInvestmentHint: 'Fixed investment — a set amount comes back',
   },
 
@@ -185,7 +196,7 @@ export const en = {
     paymentHistory: 'Payment history',
     profitTillNow: 'Total profit (till now)',
     profitPeriod: 'Total Profit (period)',
-    investmentPlusProfit: 'Total Investment Amount + Total Profit',
+    investmentPlusProfit: 'Total Investment Remaining + Total Profit',
   },
   page: {
     accountAccess: 'Account & access',

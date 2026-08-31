@@ -101,7 +101,14 @@ export const ur: Translations = {
 
   finance: {
     totalInvestment: 'کل سرمایہ کاری',
+    totalInvestmentRemaining: 'کل باقی سرمایہ کاری',
+    investmentWithdrawn: 'نکالی گئی سرمایہ کاری',
     totalProfit: 'کل منافع',
+    totalProfitRemaining: 'کل باقی منافع',
+    percentageInvestment: 'فیصد سرمایہ کاری',
+    percentageProfitRemaining: 'فیصد باقی منافع',
+    fixedInvestment: 'طے شدہ سرمایہ کاری',
+    fixedRemaining: 'طے شدہ باقی',
     totalPaidProfit: 'کل ادا شدہ منافع',
     remainingAmount: 'باقی رقم',
     remainingInvestment: 'باقی سرمایہ کاری',
@@ -123,6 +130,8 @@ export const ur: Translations = {
     monthlyProfitRate: 'ماہانہ منافع کی شرح (%)',
     withdrawn: 'نکالی گئی رقم',
     remaining: 'باقی',
+    totalAmount: 'کل رقم',
+    totalRemaining: 'کل باقی',
     receipt: 'رسید',
     transactionProofOptional: 'لین دین کا ثبوت (اختیاری)',
     totalReturnAgreed: 'طے شدہ کل واپسی کی رقم',
@@ -168,6 +177,8 @@ export const ur: Translations = {
     addMyInvestment: 'میری سرمایہ کاری شامل کریں',
     addStaffUser: 'عملے کا صارف شامل کریں',
     percentageHint: 'ماہانہ فیصد کی بنیاد پر — منافع روزانہ شرح سے بنتا ہے',
+    percentageBook: 'ماہانہ فیصد کی بنیاد پر',
+    fixedBook: 'طے شدہ رقم کی بنیاد پر',
     fixedInvestmentHint: 'طے شدہ سرمایہ کاری — مقررہ رقم واپس آتی ہے',
   },
 
@@ -187,7 +198,7 @@ export const ur: Translations = {
     paymentHistory: 'ادائیگیوں کی تاریخ',
     profitTillNow: 'کل منافع (اب تک)',
     profitPeriod: 'کل منافع (مدت)',
-    investmentPlusProfit: 'کل سرمایہ کاری + کل منافع',
+    investmentPlusProfit: 'کل باقی سرمایہ کاری + کل منافع',
   },
   page: {
     accountAccess: 'اکاؤنٹ اور رسائی',
