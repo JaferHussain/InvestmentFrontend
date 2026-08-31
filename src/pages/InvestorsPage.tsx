@@ -403,15 +403,18 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
           onChange={setAgreementImage}
         />
 
-        {/* Proof of the opening payment. Attached to the investment row created by the
-            Amount field below, so it is only sent when an opening amount was entered. */}
-        <PendingDocumentPicker
-          type="transaction-image"
-          label={t('finance.transactionProofOptional')}
-          hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
-          file={transactionImage}
-          onChange={setTransactionImage}
-        />
+        {/* Proof of the opening payment, attached to the investment row the Amount field below
+            creates. A fixed-return account books its opening entry in the fixed book, which the
+            upload endpoint does not cover, so the picker is only offered where it can be stored. */}
+        {dealType !== 'FixedReturn' && (
+          <PendingDocumentPicker
+            type="transaction-image"
+            label={t('finance.transactionProofOptional')}
+            hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
+            file={transactionProof}
+            onChange={setTransactionProof}
+          />
+        )}
 
         <Divider orientation="left" plain>
           Initial investment
@@ -470,17 +473,6 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         <Form.Item name="initialInvestmentDate" label={t('finance.investmentDate')} rules={[{ required: true }]}>
           <DatePicker style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} />
         </Form.Item>
-        {/* A fixed-return account books its opening entry in the fixed book, which this endpoint
-            does not cover, so the picker is offered only where the proof can actually be stored. */}
-        {dealType !== 'FixedReturn' && (
-          <PendingDocumentPicker
-            type="transaction-image"
-            label={t('finance.transactionProof')}
-            hint="JPG, PNG or WebP · max 5 MB"
-            file={transactionProof}
-            onChange={setTransactionProof}
-          />
-        )}
         <Form.Item name="notes" label={t('common.notes')}>
           <Input.TextArea rows={2} placeholder="Optional notes about this account" />
         </Form.Item>

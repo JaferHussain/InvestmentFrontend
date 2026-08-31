@@ -150,8 +150,6 @@ function capitalBlock(c: PartyContact): string[] {
   );
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 /** Account statement — the standing position, in the format agreed for all four account kinds. */
 export function accountOpenedMessage(c: PartyContact): string {
   return [
@@ -248,6 +246,10 @@ export function newAccountContact(input: {
     status: 'Active',
     memberSince: input.openedOn,
 
+    // Nothing has been drawn on day one, so gross and placed capital are the same figure.
+    totalDeposited: input.initialAmount,
+    totalWithdrawn: 0,
+    fixedReturnAgreed: isFixed ? input.returnAmount ?? 0 : null,
     currentPrincipal: input.initialAmount,
     // Nothing has accrued or been settled on day one.
     outstandingProfit: agreedProfit,
