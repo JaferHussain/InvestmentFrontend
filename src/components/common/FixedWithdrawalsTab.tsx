@@ -3,7 +3,6 @@ import {
   Alert,
   Button,
   DatePicker,
-  Descriptions,
   Form,
   Input,
   InputNumber,
@@ -142,23 +141,6 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
         </Space>
       )}
 
-      {/* Every breakpoint from md up is spelled out: antd merges this over its own default map
-          (lg/xl/xxl = 3), so naming only `md` would silently fall back to 3 on wide screens. */}
-      <Descriptions
-        bordered
-        size="small"
-        layout="vertical"
-        column={{ xs: 1, sm: 2, md: 4, lg: 4, xl: 4, xxl: 4 }}
-        style={{ marginBottom: 16 }}
-      >
-        <Descriptions.Item label={t('finance.totalInvestment')}>{money(account.totalInvested)}</Descriptions.Item>
-        <Descriptions.Item label={t('finance.totalReturnAgreed')}>{money(account.totalReturnAgreed)}</Descriptions.Item>
-        <Descriptions.Item label={t('finance.totalWithdrawn')}>{money(account.totalWithdrawn)}</Descriptions.Item>
-        <Descriptions.Item label="Total payable amount">
-          <strong>{money(account.totalRemaining)}</strong>
-        </Descriptions.Item>
-      </Descriptions>
-
       <Table<FixedWithdrawal>
         rowKey="id"
         dataSource={account.withdrawals}
@@ -174,18 +156,8 @@ export default function FixedWithdrawalsTab({ partyType, partyId, canWrite }: Pr
               return source === undefined ? '—' : money(source.amount);
             },
           },
-          {
-            // The balance below is drawn against the agreed return, not against capital, so the
-            // agreed figure is shown too — without it the three money columns would not reconcile.
-            title: t('finance.totalReturnAgreed'),
-            align: 'right',
-            render: (_, row) => {
-              const source = sourceInvestment.get(row.fixedInvestmentId);
-              return source === undefined ? '—' : money(source.returnAmount);
-            },
-          },
           { title: t('finance.investmentWithdrawn'), dataIndex: 'amount', align: 'right', render: money },
-          { title: t('finance.totalRemaining'), dataIndex: 'remainingAfter', align: 'right', render: money },
+          { title: t('finance.totalPayableRemaining'), dataIndex: 'remainingAfter', align: 'right', render: money },
           { title: t('finance.paymentMethod'), dataIndex: 'paymentMethod', render: (v: string | null) => v ?? '—' },
           { title: t('common.notes'), dataIndex: 'notes', render: (v: string | null) => <AutoText value={v} /> },
           {

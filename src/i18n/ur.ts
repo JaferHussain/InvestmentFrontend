@@ -132,6 +132,8 @@ export const ur: Translations = {
     remaining: 'باقی',
     totalAmount: 'کل رقم',
     totalRemaining: 'کل باقی',
+    payableRemaining: 'باقی قابل ادائیگی',
+    totalPayableRemaining: 'کل باقی قابل ادائیگی',
     receipt: 'رسید',
     transactionProofOptional: 'لین دین کا ثبوت (اختیاری)',
     totalReturnAgreed: 'طے شدہ کل واپسی کی رقم',

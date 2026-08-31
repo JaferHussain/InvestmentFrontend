@@ -125,7 +125,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
       )}
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
           <Card>
             <Statistic title={t('finance.totalInvestment')} value={money(account.totalInvested)} prefix="PKR" valueStyle={{ fontSize: 20 }} />
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -133,7 +133,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
             </Typography.Text>
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
           <Card>
             <Statistic
               title={t('finance.totalReturnAgreed')}
@@ -146,12 +146,28 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
             </Typography.Text>
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
           <Card>
             <Statistic title={t('finance.totalWithdrawn')} value={money(account.totalWithdrawn)} prefix="PKR" valueStyle={{ fontSize: 20 }} />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} lg={8}>
+          <Card>
+            {/* Capital still with the business, on the same definition the percentage book uses:
+                what was paid in, less what has been paid back. Distinct from the payable balance
+                beside it, which is measured against the agreed return rather than the capital. */}
+            <Statistic
+              title={t('finance.totalInvestmentRemaining')}
+              value={money(Math.max(0, account.totalInvested - account.totalWithdrawn))}
+              prefix="PKR"
+              valueStyle={{ fontSize: 20 }}
+            />
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Capital still placed
+            </Typography.Text>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} lg={8}>
           <Card>
             <Statistic
               title="Total payable amount"
@@ -181,7 +197,7 @@ export default function FixedInvestmentsTab({ partyType, partyId, canWrite }: Pr
           { title: 'Profit Amount', dataIndex: 'profitAmount', align: 'right', render: money },
           { title: t('finance.withdrawn'), dataIndex: 'withdrawnAmount', align: 'right', render: money },
           {
-            title: t('finance.remaining'),
+            title: t('finance.payableRemaining'),
             dataIndex: 'remainingAmount',
             align: 'right',
             render: (v: number) => <strong>{money(v)}</strong>,

@@ -130,6 +130,8 @@ export const en = {
     remaining: 'Remaining',
     totalAmount: 'Total Amount',
     totalRemaining: 'Total Remaining',
+    payableRemaining: 'Payable Remaining',
+    totalPayableRemaining: 'Total Payable Remaining',
     receipt: 'Receipt',
     transactionProofOptional: 'Transaction proof (optional)',
     totalReturnAgreed: 'Total return amount agreed',
