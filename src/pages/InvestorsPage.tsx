@@ -28,6 +28,7 @@ import PasswordConfirmModal from '../components/common/PasswordConfirmModal';
 import { useAuth } from '../context/AuthContext';
 import type { DocumentType, InvestorListItem } from '../types';
 import { apiDate, money } from '../utils/format';
+import { autoSendAccountDetails, newAccountContact } from '../utils/quickShare';
 import { paymentMethodOptions } from '../utils/paymentMethods';
 import { usePasswordConfirm } from '../utils/confirmWithPassword';
 import { offerDeactivateOrForceDelete } from '../utils/historyAwareDelete';
@@ -283,7 +284,24 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
         );
       }
 
-      // The generated password is shown once and never returned again.
+      // Fires by itself: the server sends when WhatsApp is configured, otherwise WhatsApp is
+      // opened here with the message ready. Either way nothing has to be clicked in this app.
+      autoSendAccountDetails(
+        newAccountContact({
+          partyType: 'Investor',
+          name: result.investor.fullName,
+          fatherName: result.investor.fatherName,
+          phone: result.investor.mobile,
+          cnic: result.investor.cnic,
+          code: result.investor.investorCode,
+          dealType: (values.dealType as 'PercentageBased' | 'FixedReturn') ?? 'PercentageBased',
+          initialAmount: Number(values.initialAmount ?? 0),
+          returnAmount: values.returnAmount ? Number(values.returnAmount) : null,
+          openedOn: apiDate(values.initialInvestmentDate as dayjs.Dayjs | undefined) ?? '',
+        }),
+        result.whatsAppSent ?? false,
+      );
+
       Modal.success({
         title: 'Investor created',
         width: 480,
@@ -383,6 +401,16 @@ function CreateInvestorModal({ open, onClose }: { open: boolean; onClose: () => 
           hint="JPG, PNG or WebP · max 5 MB"
           file={agreementImage}
           onChange={setAgreementImage}
+        />
+
+        {/* Proof of the opening payment. Attached to the investment row created by the
+            Amount field below, so it is only sent when an opening amount was entered. */}
+        <PendingDocumentPicker
+          type="transaction-image"
+          label={t('finance.transactionProofOptional')}
+          hint="Bank slip, JazzCash/EasyPaisa screenshot or cash voucher · JPG, PNG or WebP · max 5 MB"
+          file={transactionImage}
+          onChange={setTransactionImage}
         />
 
         <Divider orientation="left" plain>

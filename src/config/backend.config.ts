@@ -11,6 +11,7 @@ export const BACKEND_URL = 'http://localhost:5000';
 
 // --- Live / production backend ---
 //export const BACKEND_URL = 'https://investmentbackend.asyntexconsultancy.com';
+//export const BACKEND_URL = 'https://investmentbackend.asyntexconsultancy.com';
 
 // Derived URLs — do not edit.
 export const API_BASE_URL = `${BACKEND_URL.replace(/\/+$/, '')}/api`;
